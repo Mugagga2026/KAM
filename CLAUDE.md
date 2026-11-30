@@ -1,18 +1,18 @@
 # Notes for Claude
 
-**Start here:** read `docs/working-with-claude.md` – how Geir wants to work, the decisions so far, and the list of features agreed and waiting to be built. Update it at each milestone.
+**Start here:** read `docs/working-with-claude.md` – how the developer wants to work, the decisions so far, and the list of features agreed and waiting to be built. Update it at each milestone.
 
 This repository holds **KAM** – an app for Kamuli Kwagalana SACCO, a savings and credit group of friends (13 members in several countries, amounts in UGX). The app replaces the group's Excel workbook. It is one HTML file run locally that reads and writes a separate data folder of Markdown notes with YAML properties.
-Builder: Geir (not a member of the group). The group's contact: Arnold. Each year one member is the app's only admin; the role rotates every year.
+Developer: Arnold (Mugagga2026), who is also the group's contact and the current admin. KAM was first built by Geir, who handed it over in November 2026 (KAM 1.6). Each year one member is the app's only admin; the role rotates every year.
 
 ## Rules
 
 - **Ask one question at a time, with clickable options** (Geir, 2026-11-27).
-- **Build now or keep collecting – ask every time.** When Geir and Claude agree on a feature, Claude asks **Build it now** or **Wait – collect it**. Waiting items go in *Waiting to be built* in `docs/working-with-claude.md`. Every build-or-wait question lists **all** the features on the waiting list. Never start building without a *Build it now*.
+- **Build now or keep collecting – ask every time.** When Arnold and Claude agree on a feature, Claude asks **Build it now** or **Wait – collect it**. Waiting items go in *Waiting to be built* in `docs/working-with-claude.md`. Every build-or-wait question lists **all** the features on the waiting list. Never start building without a *Build it now*.
 - **The group's real data never goes into this repository** – no member names, amounts, contacts or the workbook itself. The real data lives in the data folder and travels as a zip. Docs refer to members by code (K001…), never by name. Demo and test data must be made up.
 - **Never run commands on the user's own computer.** Build and test only in the cloud workspace.
-- Work on a branch and open a pull request unless Geir asks to commit straight to `main`.
-- Code borrowed from Horizons (GeirWaaler/CRM-Horizons) is copied into this repo; nothing about KAM is ever written to the Horizons repo.
+- Work on a branch and open a pull request unless Arnold asks to commit straight to `main`.
+- Some code was originally copied from Geir's other app, Horizons (GeirWaaler/CRM-Horizons). KAM doesn't depend on it, and nothing about KAM is ever written to the Horizons repo.
 - The app never names the developer – it says *the developer*; the address lives in the data folder's settings (`dev_email`).
 - App language: English. Users are not developers – explain changes in plain language.
 - **Keep the tour current – every release** (Geir, 2026-11-28). Every change that adds or changes how something is used – a new page, button, menu item or way of working – updates in the same change the Getting started tour (`TOUR` in `extras.js`), and once built, the page help and About. Name pages exactly as the menu does. The test fails when a tour step points at something that no longer exists or names a page that isn't in the menu. The tour also bridges from the old workbook: each step's `xl` line names the sheet it replaces, and `SHEETS` (extras.js) maps every sheet to its page – keep both current (Geir, 2026-11-28).

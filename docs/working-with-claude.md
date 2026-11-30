@@ -74,6 +74,7 @@ Defaults are used until answered.
 - **KAM 1.5.1** (2026-11-28): the favicon works (the `#` in the logo colours must be escaped in the data URI – tested); charts side by side get the same width and so the same height (`chartWidth`, `width:` in `barChart` – tested on Members and Home).
 - **KAM 1.6** (2026-11-28): from the spreadsheet to KAM – the tour opens with *Coming from the spreadsheet* and each step has an *In the workbook:* line (`xl` in `TOUR`); `SHEETS` in `extras.js` maps every workbook sheet to its page, shown in Help › Where did my sheet go? (and help search) and About › From the spreadsheet to KAM. Tested: every sheet in the workbook analysis is mapped; every mapped page is in the menu. **Keep `SHEETS` and the tour's `xl` lines current** when pages change.
 - **KAM 1.7** (2026-11-30): small fixes after the handover – loan rate shown cleanly, line breaks kept in text properties, a warning for negative savings balances, the calc test builds its own demo data, an HTML-in-names test, and GitHub Actions running both test suites on pull requests.
+- **KAM 1.7.1** (2026-11-30): the group's logo (the Kamuli Kwagalana tree, traced from the group's own image) replaces the coin-stack logo in the top bar, on the welcome screen and as the tab icon (`app/src/logo.svg`).
 
 ## Status
 

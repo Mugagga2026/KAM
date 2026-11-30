@@ -1,5 +1,14 @@
 # What's new
 
+### KAM 1.7.1 – the group's logo · 2026-11-30
+
+- **The app wears the group's logo**: the tree of Kamuli Kwagalana replaces the coin stacks in the top bar, on the welcome screen and as the browser tab icon. It sits on a white tile so it reads in light and dark mode.
+
+**Try:**
+- [ ] Look at the top bar – the tree logo is there, next to KAM and the version <!-- show: .brand; tab: home -->
+- [ ] Look at the browser tab – the tree is the tab icon (reload the tab if the browser remembers the old one) <!-- show: .brand; tab: home -->
+- [ ] About › What's new lists KAM 1.7.1 with these steps <!-- show: #whatsNew; tab: about -->
+
 ### KAM 1.7 – small fixes after the handover · 2026-11-30
 
 - **Loan rates print cleanly**: a rate such as 7% shows as 7%, not 7.000000000000001%, on Loans and on the printed loan application.

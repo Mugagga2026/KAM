@@ -90,7 +90,7 @@ def same_person(a, b):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("xlsx"); ap.add_argument("out")
-    ap.add_argument("--dev-email", default=""); ap.add_argument("--admin", default="")
+    ap.add_argument("--dev-email", default="arnold.mugagga@gmail.com"); ap.add_argument("--admin", default="")
     a = ap.parse_args()
     wb = openpyxl.load_workbook(a.xlsx, data_only=True)
     if os.path.exists(a.out):

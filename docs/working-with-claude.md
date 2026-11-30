@@ -29,6 +29,7 @@
 | 2026-11-27 | The real workbook is imported only once the data model is settled: the data model is written up first (`docs/data-model.md`) and Geir approves it before any import. |
 | 2026-11-27 | Data model approved after a part-by-part walk-through. Payments: one currency, no method; welfare payouts are expenses. |
 | 2026-11-27 | Geir's email address is not written in the repo; it lives in the data folder's settings (`dev_email`). |
+| 2026-11-30 | Arnold's address is the default developer address in the demo data and in the workbook importer. The app still reads it only from the data folder's settings (`dev_email`); an existing data folder keeps its own value until changed in Settings. |
 
 ## Waiting to be built
 

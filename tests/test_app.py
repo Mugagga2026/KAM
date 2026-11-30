@@ -91,6 +91,16 @@ def main():
         ctx = b.new_context(viewport={"width": 1280, "height": 900}, accept_downloads=True)
         pg = ctx.new_page()
         pg.goto(url + "#demo"); pg.wait_for_selector("#tabs button")
+        # a name with HTML in it is shown as text on every page, never run
+        pg.evaluate("""() => { window.__xss = 0; const bad = '<img src=x onerror=window.__xss=1><b id=xssb>x</b>';
+          db.members.forEach((m, i) => { if (i < 3) m.name = bad; }); db.settings.sacco_name = bad; }""")
+        for t in TABS:
+            if t in ("appdev", "settings"):
+                continue
+            pg.evaluate(f"go('{t}')"); pg.wait_for_timeout(150)
+            check(pg.locator("#main img[src='x'], #main #xssb").count() == 0, f"HTML in a member name is not run on {t}")
+        check(pg.evaluate("window.__xss") == 0, "no script from a member name ran")
+        pg.goto(url + "#demo"); pg.wait_for_selector("#tabs button")
         box = pg.locator("#tabs").bounding_box(); check(box["height"] > 600 and box["width"] < 220, "the menu is a column on the left")
         check(pg.locator("#tabs svg.ni").count() >= 14, "every menu item has an icon")
         check(pg.evaluate("document.querySelector('link[rel=icon]').href.startsWith('data:image/svg+xml')") and pg.locator("header .brand svg").count() == 1, "the logo is the favicon and sits in the header")
@@ -161,7 +171,7 @@ def main():
         pg.click("#tOk"); check("step 2 of" in pg.inner_text("#testPanel") and pg.evaluate("testState(APP.version, 0)") == "ok", "✓ Works ticks the step and moves on")
         pg.click("#tNo"); check(view_tab := pg.evaluate("view.tab") == "appdev", "✗ Doesn't opens AppDev")
         check(pg.input_value("#devTitle").startswith("Test ") and "while testing" in pg.input_value("#devText") and pg.input_value("#devKind") == "Problem", "the comment has the version and the step filled in")
-        pg.click("#tStop"); check(pg.locator("#testPanel").count() == 0, "the test panel closes")
+        pg.click("#tStop" if pg.locator("#tStop").count() else "#tClose2"); check(pg.locator("#testPanel").count() == 0, "the test panel closes")   # the last step leads to the thank-you screen, which has its own close button
         check("Send to the developer" in pg.inner_text("#main") and "Geir" not in pg.inner_text("#main"), "AppDev says Send to the developer")
         bad = []
         for v, steps in pg.evaluate("APP.tries").items():

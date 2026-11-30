@@ -1,5 +1,18 @@
 # What's new
 
+### KAM 1.7 – small fixes after the handover · 2026-11-30
+
+- **Loan rates print cleanly**: a rate such as 7% shows as 7%, not 7.000000000000001%, on Loans and on the printed loan application.
+- **Text with line breaks keeps them**: a note's text property that spans several lines is no longer squeezed onto one line when saved.
+- **Test mode no longer loses your comment**: pressing ✗ Doesn't on the last step of a version used to empty the AppDev comment it had just filled in.
+- **New data check**: if a member's savings balance goes below zero (withdrawals larger than savings), the checks warn about it. In the interest split such a balance still counts as 0, so the other shares stay right.
+- **Behind the scenes**: the tests now build the demo data themselves when it is missing, check that HTML typed into a name is shown as text, and run automatically on every pull request.
+
+**Try:**
+- [ ] On Loans the rules line shows the loan interest as a clean percentage, such as 5% <!-- show: #loanRules; tab: loans -->
+- [ ] On Fund & interest the check line under the heading says the interest shares add up; if it lists something to look at, read it – a negative balance is now named there <!-- show: .banner; tab: interest -->
+- [ ] About › What's new lists KAM 1.7 with these steps <!-- show: #whatsNew; tab: about -->
+
 ### KAM 1.6 – from the spreadsheet to KAM · 2026-11-28
 
 - **The tour starts from the spreadsheet**: a first step explains that every sheet has a home in KAM and that totals are now calculated, never typed. Each step then shows a 📊 line – **In the workbook:** – naming the sheet it replaces (Receipts, STT, Group Dashboard, EXP LOAN…).

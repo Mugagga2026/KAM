@@ -3,6 +3,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import vm from "node:vm";
+import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
@@ -19,7 +20,12 @@ function load(dir) {
   const walk = d => { for (const e of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, e.name); if (e.isDirectory()) walk(p); else if (e.name.endsWith(".md")) { const n = ctx.parseNote(fs.readFileSync(p, "utf8")); notes.push({ ...n, name: e.name.replace(/\.md$/, ""), type: String(n.props.type || "note") }); } } };
   walk(dir); return notes;
 }
-const notes = load(path.join(ROOT, "dist", "KAM demo data"));
+const demoDir = path.join(ROOT, "dist", "KAM demo data");
+if (!fs.existsSync(demoDir)) {   // the demo data is built, not committed: make it when it is missing
+  const r = spawnSync("python3", [path.join(ROOT, "tools", "build_sample_data.py")], { stdio: "inherit" });
+  if (r.status !== 0) { console.log("FAIL could not build the demo data (python3 tools/build_sample_data.py)"); process.exit(1); }
+}
+const notes = load(demoDir);
 const settings = notes.find(n => n.type === "settings").props;
 const db = C.buildDb(notes, settings);
 check(db.members.length === 10, `10 demo members (got ${db.members.length})`);
@@ -74,5 +80,24 @@ check(back.props.title === "A: B" && back.props.list.length === 2 && back.body =
 const zip = ctx.makeZip([{ name: "a.txt", data: new TextEncoder().encode("hello") }]);
 check(zip.size === 30 + 5 + 5 + 46 + 5 + 22, "zip has the expected size");
 
+// a negative start-of-month balance is counted as 0 and reported
+{
+  const nb = (type, props) => ({ type, props, keys: [], body: "", name: props.code || type });
+  const mem = code => nb("member", { code, name: code, status: "active" });
+  const pay = (member, kind, amount, date) => nb("transaction", { member, kind, amount, date });
+  const fundNote = nb("fund", { month: "2026-03", interest: 100 });
+  const tiny = C.buildDb([mem("K001"), mem("K002"), pay("K001", "savings", 100, "2026-01-05"), pay("K001", "withdrawal", 300, "2026-02-05"), pay("K002", "savings", 100, "2026-01-05"), fundNote], { loan_rate: 0.05 });
+  const a2 = C.allocateInterest(tiny);
+  check(a2.negative.has("2026-03") && a2.negative.get("2026-03").includes("K001"), "negative balance is noticed");
+  check(C.checks(tiny, a2).some(x => x.level === "warn" && /negative savings balance/.test(x.text)), "checks warn about a negative balance");
+  check([...a2.byMonth.get("2026-03").values()].reduce((s, v) => s + v, 0) === 100, "interest still adds up with a negative balance");
+}
+// a rate prints cleanly (0.07 * 100 is 7.000000000000001)
+check(C.pctText(0.05) === "5" && C.pctText(0.07) === "7" && C.pctText(0.035) === "3.5", "loan rate shows as 5, 7 and 3.5 per cent");
+// text in a property survives a save and a read, line breaks included
+for (const v of ["line one\nline two", 'a "quote"', "C:\\temp\\", "back\\nslash-n", "plain", "12:30", "- dash", "#hash"]) {
+  const back = ctx.parseNote(ctx.serializeNote({ k: v }, ["k"], "")).props.k;
+  check(back === v, `property text round trip: ${JSON.stringify(v)}`);
+}
 console.log(fails ? `${fails} FAILED` : "ALL PASSED");
 process.exit(fails ? 1 : 0);

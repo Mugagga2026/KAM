@@ -22,6 +22,8 @@ const linkName = v => { const s = String(v ?? ""); const m = s.match(/\[\[([^\]|
 let MONEY_FMT = null;
 const fmt = (n, cur) => MONEY_FMT && cur !== false ? MONEY_FMT(n) : (cur === false ? "" : (cur || "UGX") + " ") + Math.round(num(n)).toLocaleString("en-US");
 const fmtN = n => Math.round(num(n)).toLocaleString("en-US");
+/* a rate such as 0.07 as "7" (0.07 * 100 would print 7.000000000000001) */
+const pctText = r => String(Math.round(num(r) * 1000) / 10);
 
 /* ---------------------------------------------------------------- from notes to db */
 function buildDb(notes, settingsProps) {
@@ -73,7 +75,7 @@ const dataYears = db => [...new Set([...db.tx.map(t => t.year), ...db.fund.map(f
 function allocateInterest(db) {
   const codes = db.members.map(m => m.code);
   const months = db.fund.filter(f => f.interest && !f.opening).map(f => f.month);
-  const result = { byMonth: new Map(), unshared: new Map(), perMember: new Map(codes.map(c => [c, 0])), balanceStart: new Map() };
+  const result = { byMonth: new Map(), unshared: new Map(), perMember: new Map(codes.map(c => [c, 0])), balanceStart: new Map(), negative: new Map() };
   if (!months.length) return result;
   /* net savings per member per month */
   const flow = new Map();
@@ -86,6 +88,7 @@ function allocateInterest(db) {
     const f = db.fund.find(x => x.month === m && !x.opening);
     const start = new Map(codes.map(c => [c, Math.max(0, bal.get(c))]));
     result.balanceStart.set(m, start);
+    const below = codes.filter(c => bal.get(c) < 0); if (below.length && f && f.interest) result.negative.set(m, below);   /* counted as 0 in the split – reported in checks() */
     if (f && f.interest) {
       const W = [...start.values()].reduce((a, b) => a + b, 0), I = Math.round(f.interest), shares = new Map();
       if (W > 0) {
@@ -251,6 +254,7 @@ function checks(db, alloc) {
     if (alloc.unshared.has(f.month)) out.push({ level: "warn", text: `${f.month}: fund interest ${fmt(f.interest)} could not be shared – no member had a balance at the start of the month.` });
     else if (Math.round(f.interest) !== sum) out.push({ level: "err", text: `${f.month}: shared ${fmt(sum)} but the fund earned ${fmt(f.interest)}.` });
   }
+  for (const [m, list] of alloc.negative || []) out.push({ level: "warn", text: `${m}: ${list.join(", ")} had a negative savings balance at the start of the month (withdrawals above savings). It counts as 0 in the interest split – check the payments.` });
   const opening = db.fund.filter(f => f.opening && f.interest);
   for (const f of opening) out.push({ level: "info", text: `Opening fund interest ${fmt(f.interest)} (${f.month}) is brought forward and not shared, since it predates the records.` });
   for (const t of db.tx) if (t.member && !db.members.some(m => m.code === t.member)) out.push({ level: "err", text: `${t.date}: a ${KINDS[t.kind] || t.kind} names "${t.member}", who is not in the member list.` });
@@ -269,4 +273,4 @@ function inWords(n) {
   return parts.join(" ").trim();
 }
 
-if (typeof module !== "undefined") module.exports = { KINDS, MONTHS, num, monthKey, addMonths, monthRange, buildDb, allocateInterest, interestOf, fundBalance, savingsBalance, savingsIn, kindSum, fundRows, loanSchedule, loanState, loanYear, loanOutstanding, receiptSummary, cashAtHand, memberRow, kpis, yearActuals, quarterActuals, statement, dividendSplit, checks, inWords, lastDataMonth, dataYears };
+if (typeof module !== "undefined") module.exports = { pctText, KINDS, MONTHS, num, monthKey, addMonths, monthRange, buildDb, allocateInterest, interestOf, fundBalance, savingsBalance, savingsIn, kindSum, fundRows, loanSchedule, loanState, loanYear, loanOutstanding, receiptSummary, cashAtHand, memberRow, kpis, yearActuals, quarterActuals, statement, dividendSplit, checks, inWords, lastDataMonth, dataYears };

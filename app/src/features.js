@@ -233,7 +233,7 @@ function showTestStep() {
   if (!s) {
     const pr = testProgress(tst.v);
     p.innerHTML = `<b>Thank you!</b> <p style="margin:6px 0 10px">You tried ${pr.done} of ${pr.total} new things in KAM ${esc(tst.v)}${pr.problems ? ` – ${pr.problems} didn't work. Send the comments from AppDev when you're ready.` : "."}</p><div class="row" style="margin:0"><button class="primary" id="tClose2" title="Close the panel">Close</button></div>`;
-    $("tClose2").onclick = closeTest; if (tst.v === APP.version) lsSet("kam-test-pending", ""); render(); return;
+    $("tClose2").onclick = closeTest; if (tst.v === APP.version) lsSet("kam-test-pending", ""); if (view.tab !== "appdev") render(); return;   /* AppDev keeps the comment ✗ Doesn't just filled in */
   }
   const state = testState(tst.v, tst.i);
   p.innerHTML = `<div class="small muted">Test what's new in KAM ${esc(tst.v)} · step ${tst.i + 1} of ${st.length}${state ? ` · <span class="tag ${state === "ok" ? "ok" : state === "no" ? "bad" : "muted"}">${state === "ok" ? "works" : state === "no" ? "doesn't" : "skipped"}</span>` : ""}</div>

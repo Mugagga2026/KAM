@@ -2,7 +2,7 @@
 
 ## How Arnold works
 
-*(Handed over from Geir on 2026-11-30. These working rules are inherited from Geir and are being reviewed with Arnold; see the decisions table.)*
+*(Handed over from Geir on 2026-11-30. Arnold reviewed Geir's four working rules and kept all of them.)*
 
 - One question at a time, with clickable options.
 - Every agreed feature gets the question **Build it now** or **Wait – collect it**. Waiting features are listed below and built together when Arnold chooses *Build it now*. Each build-or-wait question lists everything on the waiting list.

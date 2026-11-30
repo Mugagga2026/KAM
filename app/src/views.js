@@ -334,7 +334,7 @@ function pageLoans() {
   const holders = db.members.filter(m => db.loans.some(l => l.member === m.code));
   return `<h1>Loans</h1>${checksBanner()}
   <div class="row noprint"><button class="primary" data-new="loan" title="Start a new loan request">+ Loan request</button></div>
-  <p class="muted small">Rules: ${num(db.settings.loan_rate || 0.05) * 100}% interest per month on the declining balance, repaid within ${num(db.settings.loan_max_months || 4)} months. Figures as at the end of ${MONTHS_LONG[view.month - 1]} ${view.year}.</p>
+  <p class="muted small" id="loanRules">Rules: ${pctText(db.settings.loan_rate || 0.05)}% interest per month on the declining balance, repaid within ${num(db.settings.loan_max_months || 4)} months. Figures as at the end of ${MONTHS_LONG[view.month - 1]} ${view.year}.</p>
   ${db.loans.length ? loanList(db.loans) : `<p class="muted">No loans yet.</p>`}
   <h2>Borrowing and repayment by year (EXP LOAN)</h2>
   ${holders.length ? tbl(["Member", ...years.flatMap(y => [[`${y} borrowing`, "n"], [`${y} repayment`, "n"], [`Outstanding end ${y}`, "n"]])], holders.map(m => tr([memberCell(m.code), ...years.flatMap(y => { const ly = loanYear(db, m.code, y); return [N(ly.borrowing), N(ly.repayment), N(ly.outstanding)]; })]))) : `<p class="muted">No loans yet.</p>`}`;
@@ -363,7 +363,7 @@ function loanApplication(l) {
   <h3>Guarantor information</h3><table>${line("Name", esc(g.name))}${line("Member code", esc(g.code))}${line("Phone", esc(g.phone))}${line("Current address", esc([g.city, g.country].filter(Boolean).join(", ")))}${line("Comment", "")}${line("Signature and date", "")}</table>
   <h3>Applicant's declaration</h3>
   <p>I hereby declare that the information given in this application is true and correct.</p>
-  <p>The repayment period shall be fixed at a maximum of ${num(s.loan_max_months || 4)} months. The interest payable per month shall be ${num(s.loan_rate || 0.05) * 100}% on a declining balance.</p>
+  <p>The repayment period shall be fixed at a maximum of ${num(s.loan_max_months || 4)} months. The interest payable per month shall be ${pctText(s.loan_rate || 0.05)}% on a declining balance.</p>
   <p>In the event of non-payment or default, the following shall be pursued: a default fee${s.default_fee ? ` of ${money(s.default_fee)}` : ""}; i) attach my savings in the association; ii) attach my salary in case there is a balance after savings; iii) terminate my membership.</p>
   <p>I understand that the association reserves the right to decline my application without giving a reason.</p>
   <table>${line("Signature of applicant", "")}${line("Date", "")}</table>

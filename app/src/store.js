@@ -16,7 +16,7 @@ function safeFileName(s) {
 /* ---------------------------------------------------------------- YAML front matter (the subset Obsidian writes) – from Horizons */
 function unquote(v) {
   v = v.trim();
-  if (v.length >= 2 && v.startsWith('"') && v.endsWith('"')) return v.slice(1, -1).replace(/\\"/g, '"').replace(/\\\\/g, "\\");
+  if (v.length >= 2 && v.startsWith('"') && v.endsWith('"')) return v.slice(1, -1).replace(/\\(["\\n])/g, (_, c) => c === "n" ? "\n" : c);
   if (v.length >= 2 && v.startsWith("'") && v.endsWith("'")) return v.slice(1, -1).replace(/''/g, "'");
   return v;
 }
@@ -59,7 +59,7 @@ function yamlScalar(v) {
   if (s === "") return '""';
   if (/^[A-Za-z0-9ÆØÅæøåÄÖÜäöüé][A-Za-z0-9ÆØÅæøåÄÖÜäöüé _./()+@-]*$/.test(s) && !/^(true|false|null|yes|no|~)$/i.test(s) && !s.includes(": ")) return s;
   if (/^(true|false)$/.test(s)) return s;
-  return '"' + s.replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\r?\n/g, " ") + '"';
+  return '"' + s.replace(/\\/g, "\\\\").replace(/"/g, '\\"').replace(/\r?\n/g, "\\n") + '"';
 }
 function serializeNote(props, keys, body) {
   const order = [...keys, ...Object.keys(props).filter(k => !keys.includes(k))];

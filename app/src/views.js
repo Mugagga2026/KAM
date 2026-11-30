@@ -277,12 +277,18 @@ function pageReceipts() {
       tr(["Cash at hand (calculated)", "", ...months.map(mk => N(cashAtHand(db, mk), "Received − put in the fund − loans paid out − expenses − savings paid back")), "", ""])].join("")}</tbody>`;
   }
   const lastFull = addMonths(monthKey(new Date().getFullYear(), new Date().getMonth() + 1), -1);
+  /* every payment of the year, to correct or delete one (the table above only shows totals) */
+  const shown = db.tx.filter(t => t.kind !== "expense" && t.year === y && (!sel.length || sel.includes(t.member))).sort((a, b) => String(b.date).localeCompare(String(a.date)));
+  const payList = `<details class="noprint" id="rcPayments" ${view.rcPayOpen ? "open" : ""} ontoggle="view.rcPayOpen = this.open"><summary><b>Payments in ${y}</b> (${shown.length}) – open to correct or delete one</summary>
+  ${shown.length ? tbl(["Date", "Member", "Kind", ["Amount", "n"], "Reference", ""], shown.map(t => tr([esc(t.date), t.member ? esc(mName(t.member)) : "–", esc(KINDS[t.kind] || t.kind), N(t.amount), esc(t.ref),
+    `${t.member ? `<button class="lnk" data-receipt="${esc(t.note.path)}" title="Send the member a receipt for this payment">Receipt</button> · ` : ""}<button class="lnk" data-edit="${esc(t.note.path)}" title="Correct or delete this payment">Edit</button>`]))) : `<p class="muted">No payments in ${y}.</p>`}</details>`;
   return `<h1>Receipts ${y}</h1>${memberPills()}${checksBanner()}
   <div class="row noprint"><button class="primary" data-pay="" title="Record one payment">+ Payment</button><button data-round="1" title="Enter every member's payments for one month in one table">Monthly round</button>
   ${sel.length ? "" : `<button id="rcToggle" title="Open or fold every member's rows – remembered on this computer">${view.rcOpen.size >= list.length ? "Collapse all" : "Expand all"}</button>`}
   <button id="closeMonth" data-close="${closed.has(lastFull) ? "" : lastFull}" title="Mark a month as checked against the bank, mobile money and fund statements">${closed.has(lastFull) ? `${LOCK} ${MONTHS_LONG[Number(lastFull.slice(5)) - 1]} is closed` : `Close ${MONTHS_LONG[Number(lastFull.slice(5)) - 1]} ${lastFull.slice(0, 4)}`}</button>
   <button onclick="print()" title="Print what is on screen">Print</button></div>
   <div class="tablewrap"><table class="rctable">${head}${blocks.join("")}${tail}</table></div>
+  ${payList}
   <p class="muted small">Every figure is added up from the payments. The interest row is the app's calculation (see Fund &amp; interest).${sel.length ? " Group totals show when All members is selected." : " Cash at hand = money received − put in the fund − loans paid out − expenses − savings paid back."}</p>`;
 }
 const LOCK = `<svg class="lock" viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-label="closed"><rect x="5" y="11" width="14" height="9" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>`;
@@ -326,7 +332,7 @@ function loanList(loans) {
   const asOf = repMonthKey();
   return tbl(["Member and loan", "Guarantor", "Paid out", ["Amount", "n"], ["Repaid", "n"], ["Outstanding", "n"], ["Interest charged", "n"], ["Interest paid", "n"], ["Interest due", "n"], "Due by", "Status", ""],
     loans.map(l => { const s = loanState(db, l, asOf); return tr([`${esc(mName(l.member))} ${codePill(l.code, "Loan code")}`, l.guarantor ? nameCode(mName(l.guarantor), l.guarantor) : `<span class="muted">–</span>`, esc(l.paid_out || "–"), N(l.amount), N(s.repaid), N(s.outstanding), N(s.interestCharged), N(s.interestPaid),
-      { v: nn(s.interestDue), c: "n " + (s.interestDue ? "warn" : "") }, esc(s.dueMonth), pillFor(s.status), `<button class="lnk" data-loan="${esc(l.code)}" title="Open the loan: plan, repayments, application">Open</button>`]); }));
+      { v: nn(s.interestDue), c: "n " + (s.interestDue ? "warn" : "") }, esc(s.dueMonth), pillFor(s.status), `<button class="lnk" data-loan="${esc(l.code)}" title="Open the loan: plan, repayments, application">Open</button> · <button class="lnk" data-edit="${esc(l.note.path)}" title="Edit the loan: approval, payout, terms">Edit</button>`]); }));
 }
 function pageLoans() {
   if (view.loan) return pageLoan();
@@ -351,7 +357,7 @@ function pageLoan() {
   <h2>Repayment plan</h2><p class="muted small">Equal repayments of the amount; interest of ${(l.rate * 100).toFixed(1)}% each month on what is still owed.</p>
   ${tbl(["#", "Month", ["Owed at start", "n"], ["Interest", "n"], ["Repayment", "n"], ["To pay", "n"], ["Owed after", "n"]], [...sch.map(r => tr([r.n, esc(r.month), N(r.opening), N(r.interest), N(r.principal), N(r.payment), N(r.closing)])),
     tr(["", "Total", "", N(sch.reduce((a, r) => a + r.interest, 0)), N(sch.reduce((a, r) => a + r.principal, 0)), N(sch.reduce((a, r) => a + r.payment, 0)), ""], "tot")])}
-  <h2>Payments on this loan</h2>${pays.length ? tbl(["Date", "Kind", ["Amount", "n"], "Reference"], pays.map(t => tr([esc(t.date), esc(KINDS[t.kind]), N(t.amount), esc(t.ref)]))) : `<p class="muted">None yet.</p>`}`;
+  <h2>Payments on this loan</h2>${pays.length ? tbl(["Date", "Kind", ["Amount", "n"], "Reference", ""], pays.map(t => tr([esc(t.date), esc(KINDS[t.kind]), N(t.amount), esc(t.ref), `<button class="lnk noprint" data-edit="${esc(t.note.path)}" title="Correct or delete this payment">Edit</button>`]))) : `<p class="muted">None yet.</p>`}`;
 }
 function loanApplication(l) {
   const m = memberByCode(l.member) || {}, g = memberByCode(l.guarantor) || {}, s = db.settings;

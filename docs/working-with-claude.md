@@ -1,11 +1,13 @@
 # Working with Claude on KAM
 
-## How Geir works
+## How Arnold works
+
+*(Handed over from Geir on 2026-11-30. These working rules are inherited from Geir and are being reviewed with Arnold; see the decisions table.)*
 
 - One question at a time, with clickable options.
-- Every agreed feature gets the question **Build it now** or **Wait – collect it**. Waiting features are listed below and built together when Geir chooses *Build it now*. Each build-or-wait question lists everything on the waiting list.
+- Every agreed feature gets the question **Build it now** or **Wait – collect it**. Waiting features are listed below and built together when Arnold chooses *Build it now*. Each build-or-wait question lists everything on the waiting list.
 - The Getting started tour is updated with every new feature, in the same release (2026-11-28).
-- Geir builds the app but is not a member of the group. Questions about the group's rules go to Arnold; until they answer, the app uses a default and makes it a setting.
+- Arnold is the developer, the group's contact and the current admin. Geir built KAM 1.0–1.6 and is no longer the developer. Questions about the group's rules go to Arnold; until the group answers, the app uses a default and makes it a setting.
 
 ## Background
 
@@ -17,7 +19,7 @@
 
 | Date | Decision |
 | --- | --- |
-| 2026-11-25 | Own repo (GeirWaaler/KAM), separate from Horizons. Data in a folder separate from the app, as Markdown notes with YAML properties, like Horizons. |
+| 2026-11-25 | Own repo (first GeirWaaler/KAM, since 2026-11-30 Mugagga2026/KAM), separate from Horizons. Data in a folder separate from the app, as Markdown notes with YAML properties, like Horizons. |
 | 2026-11-25 | Email is the main channel (rich text copied into the admin's own mail program, members in BCC), plus a short WhatsApp message for the group chat. |
 | 2026-11-27 | Real data goes in a separate zip, never in the repo. |
 | 2026-11-27 | Reuse code from Horizons (repo attached read-only); nothing is written back to Horizons. |
@@ -26,9 +28,10 @@
 | 2026-11-27 | Interest split, until the group decides: each month's fund interest shared by each member's balance at the start of the month, earlier interest included. The workbook's own figure is shown alongside. |
 | 2026-11-27 | Code goes in through a branch and pull request. |
 | 2026-11-27 | The first build must contain every functionality in the workbook – all numbers, calculations and graphs – before anything new. |
-| 2026-11-27 | The real workbook is imported only once the data model is settled: the data model is written up first (`docs/data-model.md`) and Geir approves it before any import. |
+| 2026-11-27 | The real workbook is imported only once the data model is settled: the data model is written up first (`docs/data-model.md`) and the developer approves it before any import. |
 | 2026-11-27 | Data model approved after a part-by-part walk-through. Payments: one currency, no method; welfare payouts are expenses. |
-| 2026-11-27 | Geir's email address is not written in the repo; it lives in the data folder's settings (`dev_email`). |
+| 2026-11-27 | The developer's email address is not written in the repo; it lives in the data folder's settings (`dev_email`). |
+| 2026-11-30 | KAM handed over from Geir to Arnold; the repository moved to Mugagga2026/KAM. The admin changes `dev_email` in Settings so comments reach the new developer. |
 
 ## Waiting to be built
 
@@ -66,7 +69,7 @@ Defaults are used until answered.
 
 - **KAM 1.0** (2026-11-27): everything the workbook does – Home (group dashboard, 3 graphs, member table), Members (contacts, STT statements, committee, 2 graphs, member pages), Receipts (ledger, receipt summary, fund rows, cash at hand, monthly round), Fund & interest (interest split, workbook vs recalculated), Loans (EXP LOAN, plan, printable application), Projects (objectives, projects, tracker timeline), Meetings, Expenses, Plans, Year-end (dividend and share-out, cash count), Updates (email and WhatsApp), Settings (data folder, checks, handover zip), About (analysis, waiting list, what's new), demo data.
 
-- **KAM 1.1** (2026-11-27): AppDev (data model, app structure, comments, Send to Geir, switch in Settings), the Getting started tour (4 chapters on demo data), Follow up on Home, the import report; the real workbook imported into `KAM-data.zip` (sent in the chat, never committed).
+- **KAM 1.1** (2026-11-27): AppDev (data model, app structure, comments, Send to the developer, switch in Settings), the Getting started tour (4 chapters on demo data), Follow up on Home, the import report; the real workbook imported into `KAM-data.zip` (sent in the chat, never committed).
 - **KAM 1.2** (2026-11-28): the menu on the left with an icon per page, grouped (Money, Group, Reporting, Housekeeping), Narrow/Wide menu remembered per computer, a row on top on phones.
 - **KAM 1.3** (2026-11-28): the logo and favicon – rising coin stacks with an upward arrow in the Ugandan flag colours (`app/src/logo.svg`).
 - **KAM 1.4** (2026-11-28): how amounts are shown; short names on chart axes; member pills on Members (one member, or side by side); member pills and folding on Receipts; name first, code as a pill; Help (? and F1); Export to Excel and Save as PDF; How KAM is built in About; What's new pop-up with Try list; ▶ Present; one-click data folder updates; History; archive instead of delete; close the month; receipts to members; backup and reminder.

@@ -1,6 +1,6 @@
 # Workbook analysis
 
-Analysis of the group's Excel workbook (version "Aug 2026 … Test1"), done 2026-11-27. The full write-up with figures is in a private doc shared with Geir; this copy has **no names or amounts** – members are referred to by code (K001…), as in the workbook's dashboard.
+Analysis of the group's Excel workbook (version "Aug 2026 … Test1"), done 2026-11-27. The full write-up with figures is in a private doc shared with the developer; this copy has **no names or amounts** – members are referred to by code (K001…), as in the workbook's dashboard.
 
 ## Summary
 

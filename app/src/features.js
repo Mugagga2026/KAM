@@ -292,16 +292,20 @@ const HELP = {
     { q: "Enter a whole month at once", a: "Monthly round – one table for every member's payments in a month.", show: "[data-round]" },
     { q: "See only one member", a: "Click their pill; the group totals hide until you pick All members again.", show: "#mpills" },
     { q: "Open or fold the members' rows", a: "Click a member's line, or Expand all / Collapse all.", show: "#rcToggle" },
+    { q: "Correct or delete a payment", a: "Open Payments at the bottom of the page and press Edit on the payment. A closed month asks first.", show: "#rcPayments" },
     { q: "Close a month", a: "Once a month's payments and fund statement are checked, close it. Later changes ask first and are flagged in History.", show: "#closeMonth" } ] },
   interest: { title: "Fund & interest", about: "The fund month by month and how its interest is shared among the members.", items: [
     { q: "Enter the fund statement", a: "+ Fund statement each month: deposits, withdrawals and interest from the statement.", show: "[data-new='fund']" },
+    { q: "Correct a fund statement", a: "Press Edit at the end of its row.", show: "[data-edit]" },
     { q: "Why is a member's interest different from the workbook?", a: "The workbook's formulas credited more than the fund earned. The app shares exactly what the fund earned, by balance at the start of each month." } ] },
   loans: { title: "Loans", about: "Loans, repayments, interest on the declining balance, and the printable loan application.", items: [
     { q: "Start a loan request", a: "+ Loan request – fill in member, guarantor, amount and purpose; add the payout date when it is paid.", show: "[data-new='loan']" },
     { q: "Record a repayment", a: "Open the loan and press + Repayment, or use + Payment with kind Loan repayment." },
+    { q: "Correct a loan or one of its payments", a: "Press Edit at the end of the loan's row, or open the loan and press Edit on a payment.", show: "[data-edit]" },
     { q: "Print the application form", a: "Open the loan › Loan application form › Print." } ] },
   expenses: { title: "Expenses", about: "Approved funding sources and the expenses paid from them, with the running balance.", items: [
-    { q: "Record an expense", a: "+ Expense – link it to the project or activity.", show: "[data-paykind='expense']" } ] },
+    { q: "Record an expense", a: "+ Expense – link it to the project or activity.", show: "[data-paykind='expense']" },
+    { q: "Correct an expense or a funding source", a: "Press Edit at the end of its row.", show: "[data-edit]" } ] },
   projects: { title: "Projects", about: "Objectives, projects and activities, and the project tracker timeline.", items: [
     { q: "Add a project", a: "+ Project – give it a code, an objective and dates.", show: "[data-new='project']" },
     { q: "Plan the work", a: "+ Task adds a line to the tracker timeline.", show: "[data-new='task']" } ] },

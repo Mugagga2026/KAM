@@ -1,5 +1,16 @@
 # What's new
 
+### KAM 1.8 – Edit where you need it · 2026-11-30
+
+- **Receipts**: under the table, **Payments in 2026** lists every payment of the year – open it and press **Edit** to correct or delete one, or **Receipt** to send the member a receipt. It stays open while you work.
+- **Loans**: every loan row has **Edit** beside Open, and on a loan's own page each payment has **Edit**.
+- **Expenses** and **Fund & interest** already had Edit on every row; Help now says so.
+
+**Try:**
+- [ ] On Receipts open Payments at the bottom – every payment has Receipt and Edit (just look; don't change real payments) <!-- show: #rcPayments; tab: receipts -->
+- [ ] On Loans each loan row has Edit next to Open <!-- show: .tablewrap; tab: loans -->
+- [ ] About › What's new lists KAM 1.8 with these steps <!-- show: #whatsNew; tab: about -->
+
 ### KAM 1.7.1 – the group's logo · 2026-11-30
 
 - **The app wears the group's logo**: the tree of Kamuli Kwagalana replaces the coin stacks in the top bar, on the welcome screen and as the browser tab icon. It sits on a white tile so it reads in light and dark mode.

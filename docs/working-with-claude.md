@@ -32,7 +32,8 @@
 
 ## Waiting to be built
 
-Nothing agreed is waiting.
+- **Roles and member login** (asked 2026-11-30, put on hold by Arnold; the Edit buttons were built first as KAM 1.8). Wanted: three roles – *System Admin* (everything, assigned to Arnold), *Database Manager* (data entry and view for payments and receipts, loans, expenses, projects, meetings and plans; assigned to Angela) and *Member* (view only, only their own data) – and member login with the email on their profile plus a code sent by email as a second step.
+  Why it is on hold: KAM is one offline file reading a data folder on the admin's computer. It has no server, so it cannot send emails or check a code, and roles inside the file would only guard against mistakes, not against someone opening the folder. Real logins need a hosted online version with a database and an email service – a separate project that moves the group's data online. Still to decide: (1) direction – roles inside the offline app, an online version, or roles offline plus a personal statement by email for each member; (2) if online: who hosts it and pays, where the data is kept, and whether the group agrees to its data being online; (3) how Angela works with the data – her own copy of the folder, or the same live data; (4) member code for Angela; (5) code length – a 2-digit code has only 100 possibilities, so 6 digits is advised.
 
 **Ideas discussed, not yet agreed** (2026-11-27)
 
@@ -75,6 +76,7 @@ Defaults are used until answered.
 - **KAM 1.6** (2026-11-28): from the spreadsheet to KAM – the tour opens with *Coming from the spreadsheet* and each step has an *In the workbook:* line (`xl` in `TOUR`); `SHEETS` in `extras.js` maps every workbook sheet to its page, shown in Help › Where did my sheet go? (and help search) and About › From the spreadsheet to KAM. Tested: every sheet in the workbook analysis is mapped; every mapped page is in the menu. **Keep `SHEETS` and the tour's `xl` lines current** when pages change.
 - **KAM 1.7** (2026-11-30): small fixes after the handover – loan rate shown cleanly, line breaks kept in text properties, a warning for negative savings balances, the calc test builds its own demo data, an HTML-in-names test, and GitHub Actions running both test suites on pull requests.
 - **KAM 1.7.1** (2026-11-30): the group's logo (the Kamuli Kwagalana tree, traced from the group's own image) replaces the coin-stack logo in the top bar, on the welcome screen and as the tab icon (`app/src/logo.svg`).
+- **KAM 1.8** (2026-11-30): Edit where the figures are – Payments list with Edit and Receipt on Receipts, Edit on each loan row and each loan payment; Expenses and Fund & interest already had it.
 
 ## Status
 

@@ -65,7 +65,7 @@ def main():
         "agenda": ["Opening prayer | Selected member", "Welcome note and introduction | Chairperson", "Review of previous minutes | Secretary",
                    "Review of financial position | Treasurer", "Any other SACCO business | Chairperson", "AOB | Round table", "Closing prayer | Selected member"],
         "banknotes": [50000, 20000, 10000, 5000, 2000, 1000, 500, 200, 100],
-        "admin": "K001", "admin_year": 2026, "appdev": "on", "dev_email": "developer@example.com", "amount_display": "numbers", "structure_version": 2, "last_backup": "2026-11-20",
+        "admin": "K001", "admin_year": 2026, "appdev": "on", "dev_email": "arnold.mugagga@gmail.com", "amount_display": "numbers", "structure_version": 2, "last_backup": "2026-11-20",
     }, "Demo data – every name and amount here is invented.")
 
     for code, name, country, city, tz, target, role in MEMBERS:

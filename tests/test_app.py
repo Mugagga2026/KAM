@@ -155,6 +155,7 @@ def main():
         check(not bad, f"every help Show me points at something {bad}")
         pg.evaluate("go('home')"); pg.click("#presentBtn"); check(pg.locator("#present").is_visible() and pg.evaluate("pres.slides.length") >= 7, "▶ Present opens the slides")
         pg.keyboard.press("ArrowRight"); check("2 /" in pg.inner_text(".presbar"), "arrow keys move the slides"); pg.keyboard.press("Escape"); check(not pg.locator("#present").is_visible(), "Esc stops presenting")
+        pg.wait_for_function("!document.fullscreenElement")   # leaving full screen takes a moment; clicks before that miss
         pg.evaluate("window.print = () => { window.__printed = (window.__printed || 0) + 1; }; 0")
         pg.click('#tabs [data-tab="updates"]'); pg.click("#pdfUpdate"); pg.wait_for_timeout(250)
         check(pg.evaluate("window.__printed") == 1 and pg.locator("#printArea svg.chart").count() == 2, "Save as PDF prints the update with its charts")
@@ -182,6 +183,20 @@ def main():
         pg.evaluate("go('interest')"); pg.wait_for_timeout(150)
         check(pg.locator("#main [data-edit]").count() == pg.evaluate("db.fund.length"), "Fund & interest: every fund statement has Edit")
         pg.evaluate("go('home')")
+        # 1.9 – personal statements by email and WhatsApp
+        pg.evaluate("go('updates')"); pg.wait_for_timeout(150)
+        n = pg.evaluate("activeMembers(db).length")
+        check(pg.locator("#stmts").count() == 1 and pg.locator("#main a[href^='mailto:']").count() >= n and pg.locator("#main a[href^='https://wa.me/']").count() >= n, f"Updates: a statement email and WhatsApp link for each of the {n} members")
+        pg.evaluate("db.settings.mail_account = ' kam.demo@gmail.com '; render()"); pg.wait_for_timeout(100)
+        href = pg.evaluate("statementParts(activeMembers(db)[0]).mailHref")
+        check(href.startswith("https://mail.google.com/mail/?view=cm") and "authuser=kam.demo%40gmail.com" in href and "to=" in href, "with a Gmail account set, the email opens a Gmail compose window")
+        body = pg.evaluate("decodeURIComponent(statementParts(activeMembers(db)[0]).mailHref.split('&body=')[1])")
+        check("Balance brought forward" in body and "Total saved" in body and "Fund value" in body and "Dear " in body, "the statement text has the brought-forward balance, total saved and fund value")
+        wa = pg.evaluate("decodeURIComponent(statementParts(activeMembers(db)[0]).waHref.split('?text=')[1])")
+        check("Total saved" in wa and "Fund value" in wa and pg.evaluate("statementParts(activeMembers(db)[0]).waHref.startsWith('https://wa.me/256700000')"), "the WhatsApp text is short and goes to the member's number")
+        others = pg.evaluate("activeMembers(db).slice(1).some(m => statementParts(activeMembers(db)[0]).text.includes(m.name))")
+        check(not others, "a statement never names another member")
+        pg.evaluate("db.settings.mail_account = ''; go('home')")
         # 1.5 – the top bar as in Horizons, test mode
         check(pg.inner_text("#appVersion").startswith("v1.") and "·" in pg.inner_text("#appVersion"), "the version and date sit under the logo")
         check("Demo data" in pg.inner_text("#folderChip") and pg.locator("#leaveDemo").count() == 1 and pg.locator("#demoBand").count() == 0, "the demo shows in the folder chip, no yellow band")
@@ -273,6 +288,9 @@ def main():
         pg.evaluate(f"openEditor('transaction', null, {{ date: '{mk}-05', member: mLink('K001'), kind: 'savings', amount: 1000 }})"); pg.click("#edSave"); pg.wait_for_timeout(200)
         check(asked and "closed" in asked[0], "a payment in a closed month asks first")
         pg.evaluate("document.getElementById('dlg').close()")
+        # 1.9 – marking the personal statements as sent writes one record
+        pg.click('#tabs [data-tab="updates"]'); nu = pg.evaluate("db.updates.length"); pg.click("#stmtSent"); pg.wait_for_selector(".banner.ok, #status.ok", timeout=5000) if False else pg.wait_for_timeout(500)
+        check(pg.evaluate("db.updates.length") == nu + 1 and "Personal statements" in pg.evaluate("db.updates.at(-1).title || db.updates[0].title"), "Mark statements as sent records one note")
         # amounts setting, Excel export, backup
         pg.click('#tabs [data-tab="settings"]'); pg.select_option("#amountMode", "USh"); pg.wait_for_selector(".banner.ok")
         pg.click('#tabs [data-tab="home"]'); check("USh " in pg.inner_text(".kpis"), "amounts can be shown with USh")
@@ -298,7 +316,7 @@ def main():
         check("KAM.html" in names and "Handover summary.txt" in names and any(n.startswith("KAM-data/members/") for n in names), f"handover zip holds app, summary and data ({len(names)} files)")
         check(z.read("KAM.html").decode()[:15] == "<!DOCTYPE html>", "the app in the zip is a whole HTML page")
         # an older data folder: the update button, and What's new after a new version
-        old = dict(files); old["kam-settings.md"] = old["kam-settings.md"].replace("structure_version: 2\n", "").replace("amount_display: numbers\n", "")
+        old = dict(files); old["kam-settings.md"] = old["kam-settings.md"].replace("structure_version: 3\n", "").replace("amount_display: numbers\n", "").replace("mail_account:\n", "")
         pg = ctx.new_page(); pg.add_init_script(PICKER); pg.add_init_script("try { localStorage.setItem('kam-seen-version', '1.3'); } catch {}"); pg.goto(url)
         pg.evaluate(POPULATE, old); pg.evaluate("localStorage.setItem('kam-seen-version', '1.3')"); pg.reload(); pg.wait_for_selector("#tabs button")
         check(pg.locator("#testLine").count() == 1 and "new thing" in pg.inner_text("#testLine"), "after an update a line offers to test what's new")
@@ -307,7 +325,7 @@ def main():
         pg.click("#refreshBtn"); pg.wait_for_selector("text=Read the data folder again")
         check(pg.locator("#structBanner").count() == 1, "an older data folder is offered an update")
         pg.click("#structUpdate"); pg.wait_for_selector("#structBanner", state="detached", timeout=8000)
-        check(pg.evaluate("db.settings.structure_version") == "2" and pg.evaluate("db.settings.amount_display") == "numbers" and pg.locator("#structBanner").count() == 0, "the update adds the settings, nothing else changes")
+        check(pg.evaluate("db.settings.structure_version") == "3" and pg.evaluate("'mail_account' in db.settings") and pg.evaluate("db.settings.amount_display") == "numbers" and pg.locator("#structBanner").count() == 0, "the update adds the settings, nothing else changes")
         b.close()
     srv.shutdown()
     print("ALL PASSED" if not failures else f"{len(failures)} FAILED")

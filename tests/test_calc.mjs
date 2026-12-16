@@ -92,6 +92,18 @@ check(zip.size === 30 + 5 + 5 + 46 + 5 + 22, "zip has the expected size");
   check(C.checks(tiny, a2).some(x => x.level === "warn" && /negative savings balance/.test(x.text)), "checks warn about a negative balance");
   check([...a2.byMonth.get("2026-03").values()].reduce((s, v) => s + v, 0) === 100, "interest still adds up with a negative balance");
 }
+// a member's personal statement: brought forward, saved this year, total, interest, fund value
+{
+  const nb = (type, props) => ({ type, props, keys: [], body: "", name: props.code || type });
+  const pay = (kind, amount, date) => nb("transaction", { member: "K001", kind, amount, date });
+  const db3 = C.buildDb([nb("member", { code: "K001", name: "K001", status: "active" }), pay("savings", 100, "2025-12-10"), pay("savings", 50, "2026-01-10"), pay("savings", 30, "2026-02-10"), nb("fund", { month: "2026-03", interest: 40 })], { loan_rate: 0.05 });
+  const sf = C.statementFigures(db3, C.allocateInterest(db3), "K001", 2026, 3);
+  check(sf.broughtForward === 100 && sf.savedYear === 80 && sf.totalSaved === 180, "statement: 100 brought forward + 80 saved = 180 total");
+  check(sf.interestMonth === 40 && sf.interestYear === 40 && sf.fundValue === 220, "statement: interest 40 and fund value 220");
+  let okAll = true;
+  for (const m of db.members) { const f = C.statementFigures(db, alloc, m.code, 2026, 10); if (f.fundValue !== f.totalSaved + [...alloc.byMonth].filter(([k]) => k <= "2026-10").reduce((a, [, s]) => a + (s.get(m.code) || 0), 0)) okAll = false; }
+  check(okAll, "statement: fund value = total saved + all interest shared, for every demo member");
+}
 // a rate prints cleanly (0.07 * 100 is 7.000000000000001)
 check(C.pctText(0.05) === "5" && C.pctText(0.07) === "7" && C.pctText(0.035) === "3.5", "loan rate shows as 5, 7 and 3.5 per cent");
 // text in a property survives a save and a read, line breaks included

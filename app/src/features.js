@@ -3,12 +3,13 @@
 
 /* ---------------------------------------------------------------- one-click data folder updates (as in Horizons: never changes existing notes,
    only adds what a new version needs – missing settings and folders) */
-const STRUCTURE_VERSION = 2;
+const STRUCTURE_VERSION = 3;
 const STRUCTURE = [
   { v: 2, what: "Amounts shown as plain numbers (Settings › How amounts are shown)", settings: { amount_display: "numbers" } },
   { v: 2, what: "A History folder that logs every change", folder: "history" },
   { v: 2, what: "An archive folder: deleted notes go there and can be restored", folder: "archive/deleted" },
   { v: 2, what: "A folder for closed months", folder: "closed months" },
+  { v: 3, what: "A setting for the Gmail account that sends the personal statements (Settings › Gmail account for statements)", settings: { mail_account: "" } },
 ];
 const structureVersion = () => num(db && db.settings.structure_version) || 1;
 function structureBanner() {
@@ -313,8 +314,9 @@ const HELP = {
     { q: "Prepare a meeting", a: "+ Meeting creates the note with the standing agenda.", show: "[data-newmeeting]" } ] },
   plans: { title: "Plans", about: "The SACCO's plans – investment, technology, treasury, welfare and more.", items: [
     { q: "Write a plan", a: "Edit next to the plan, or + Plan for a new one.", show: "[data-new='plan']" } ] },
-  updates: { title: "Updates", about: "The monthly update to the members by email and WhatsApp.", items: [
+  updates: { title: "Updates", about: "The monthly update to the members by email and WhatsApp, and each member's own statement.", items: [
     { q: "Send the monthly update", a: "Copy the update, open the email (everyone in BCC), paste, send. Then post the short version on WhatsApp and Mark as sent.", show: "#copyMail" },
+    { q: "Send each member their own statement", a: "Under Personal statements, press Email (opens Gmail or your mail program) or WhatsApp for each member and press Send there. Each statement shows only that member's own figures. Then Mark statements as sent.", show: "#stmts" },
     { q: "Send the update as a PDF", a: "Save as PDF, choose Save as PDF in the print window, and attach the file to the email.", show: "#pdfUpdate" } ] },
   yearend: { title: "Year-end", about: "The dividend calculation and share-out list, and the cash count.", items: [
     { q: "Share out at year-end", a: "Choose the year and the amount to share; each member gets a share by their savings. Print it for signing and save it as the year's record.", show: "#divYear" },

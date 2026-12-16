@@ -1,5 +1,18 @@
 # What's new
 
+### KAM 1.9 – personal statements for each member · 2026-12-16
+
+- **Personal statements** (Updates, below the group update): one row per member with **Email** and **WhatsApp** buttons. Each opens a message with that member's own figures – balance brought forward, saved this year, total saved, interest this month and this year, and fund value. You press Send in Gmail or WhatsApp; KAM sends nothing itself. A statement never shows another member's figures.
+- **Gmail account for statements** (Settings): enter the KAM Gmail account and the emails open in a Gmail compose window for that account (be signed in to it in this browser). Leave it empty and they open in your usual mail program.
+- **Mark statements as sent** records one note in *Sent*, as the group update does.
+- **Data folder update**: this version adds one setting to the data folder (the Gmail account). KAM offers the one-click update; nothing already in the folder changes.
+- **▶ Present**: pressing Esc right after starting no longer leaves the browser stuck in full screen. The tests now wait for full screen to end (they failed now and then).
+
+**Try:**
+- [ ] On Updates scroll to Personal statements – every member has Email and WhatsApp buttons (just look; don't send anything) <!-- show: #stmts; tab: updates -->
+- [ ] In Settings find Gmail account for statements – enter the KAM Gmail account there <!-- show: [title='Change the settings']; tab: settings -->
+- [ ] About › What's new lists KAM 1.9 with these steps <!-- show: #whatsNew; tab: about -->
+
 ### KAM 1.8 – Edit where you need it · 2026-11-30
 
 - **Receipts**: under the table, **Payments in 2026** lists every payment of the year – open it and press **Edit** to correct or delete one, or **Receipt** to send the member a receipt. It stays open while you work.

@@ -455,6 +455,30 @@ function updateParts() {
   const wa = `*${name} – ${month}*\nTotal saved: ${money(k.totalSaved)}\nFund value: ${money(k.fundValue)}\nInterest in ${MONTHS_LONG[view.month - 1]}: ${money(k.interestLastMonth)}\nFull update sent by email.`;
   return { subject, html, text, wa, emails: activeMembers(db).map(m => m.email).filter(Boolean) };
 }
+/* one member's personal statement: the email text, the short WhatsApp text and the links that open them (1.9) */
+function statementParts(m) {
+  const f = statementFigures(db, alloc, m.code, view.year, view.month), name = db.settings.sacco_name || "SACCO", ml = MONTHS_LONG[view.month - 1], month = `${ml} ${view.year}`;
+  const first = String(m.name || "").trim().split(/\s+/)[0] || "member", enc = encodeURIComponent, note = amountNote();
+  const subject = `${name} – your statement for ${month}`;
+  const text = `Dear ${first},\n\nYour statement from ${name} at the end of ${month}:\n\nBalance brought forward (1 January ${view.year}): ${money(f.broughtForward)}\nSaved in ${view.year} so far: ${money(f.savedYear)}\nTotal saved: ${money(f.totalSaved)}\nInterest shared in ${ml}: ${money(f.interestMonth)}\nInterest shared in ${view.year} so far: ${money(f.interestYear)}\nFund value (savings plus interest): ${money(f.fundValue)}\n\n${note ? note + ".\n\n" : ""}If something looks wrong, please tell me.\n\nThank you,\nThe ${view.year} admin, ${name}`;
+  const wa = `*${name} – ${month}*\nHi ${first}, your statement:\nBrought forward: ${money(f.broughtForward)}\nSaved ${view.year}: ${money(f.savedYear)}\nTotal saved: ${money(f.totalSaved)}\nInterest ${ml}: ${money(f.interestMonth)} (${view.year}: ${money(f.interestYear)})\nFund value: ${money(f.fundValue)}`;
+  const acct = String(db.settings.mail_account || "").trim(), phone = String(m.phone || "").replace(/[^\d]/g, "");
+  const mailHref = !m.email ? "" : acct ? `https://mail.google.com/mail/?view=cm&fs=1&authuser=${enc(acct)}&to=${enc(m.email)}&su=${enc(subject)}&body=${enc(text)}` : `mailto:${enc(m.email)}?subject=${enc(subject)}&body=${enc(text)}`;
+  return { f, subject, text, wa, mailHref, waHref: phone ? `https://wa.me/${phone}?text=${enc(wa)}` : "", gmail: !!acct };
+}
+const STMT_TICK = `onclick="if(!this.dataset.done){this.dataset.done=1;this.textContent+=' ✓'}"`;   /* a tick after a button was pressed (this visit only) */
+function statementsSection() {
+  const list = activeMembers(db), parts = list.map(m => [m, statementParts(m)]), month = `${MONTHS_LONG[view.month - 1]} ${view.year}`, acct = String(db.settings.mail_account || "").trim();
+  const noMail = list.filter(m => !m.email), noPhone = list.filter(m => !String(m.phone || "").replace(/[^\d]/g, ""));
+  return `<h2 id="stmts">Personal statements – ${month}</h2>
+  <p class="muted small">One message per member with their own figures: balance brought forward, saved this year, total saved, interest and fund value. Press <b>Email</b> or <b>WhatsApp</b> – the message opens ready to send – and press Send there. KAM sends nothing itself.</p>
+  <div class="banner ${acct ? "ok" : "warn"} small">${acct ? `Emails open in Gmail as <b>${esc(acct)}</b>. Be signed in to that account in this browser.` : `No Gmail account is set, so emails open in your usual mail program. To use the KAM Gmail account, enter it under Settings › Gmail account for statements.`}</div>
+  ${tbl(["Member", ["Total saved", "n"], ["Fund value", "n"], "Email", "WhatsApp"], parts.map(([m, p]) => tr([`${esc(m.name)} ${codePill(m.code)}`, N(p.f.totalSaved), N(p.f.fundValue),
+    p.mailHref ? `<a class="btn noprint" href="${p.mailHref}" ${p.gmail ? 'target="_blank" rel="noopener"' : ""} ${STMT_TICK} title="Open the statement for ${esc(m.name)} in ${p.gmail ? "Gmail" : "your mail program"}">Email</a>` : `<span class="muted">no email</span>`,
+    p.waHref ? `<a class="btn noprint" href="${p.waHref}" target="_blank" rel="noopener" ${STMT_TICK} title="Open WhatsApp with the statement for ${esc(m.name)}">WhatsApp</a>` : `<span class="muted">no phone</span>`])))}
+  ${noMail.length || noPhone.length ? `<p class="muted small">${noMail.length ? `No email address: ${noMail.map(m => esc(m.name)).join(", ")}. ` : ""}${noPhone.length ? `No phone number (with country code, e.g. +256…): ${noPhone.map(m => esc(m.name)).join(", ")}. ` : ""}Add them under Members.</p>` : ""}
+  <div class="row noprint"><button id="stmtSent" title="Save a record that the personal statements were sent">Mark statements as sent</button></div>`;
+}
 function pageUpdates() {
   const u = updateParts(), missing = activeMembers(db).filter(m => !m.email);
   const mailto = `mailto:?bcc=${encodeURIComponent(u.emails.join(","))}&subject=${encodeURIComponent(u.subject)}&body=${encodeURIComponent("(Paste the copied update here.)")}`;
@@ -468,6 +492,7 @@ function pageUpdates() {
   ${missing.length ? `<div class="banner warn small">No email address for: ${missing.map(m => esc(m.name)).join(", ")}. Add them under Members.</div>` : ""}
   <div class="card"><div class="muted small">Subject: ${esc(u.subject)}</div><hr>${u.html}</div>
   <h3>WhatsApp version</h3><pre class="card" style="white-space:pre-wrap">${esc(u.wa)}</pre>
+  ${statementsSection()}
   ${db.updates.length ? `<h2>Sent</h2>${tbl(["Date", "Subject", ["Recipients", "n"]], db.updates.map(x => tr([esc(x.date), esc(x.title), N(asList(x.recipients).length)])))}` : ""}`;
 }
 
@@ -503,7 +528,7 @@ function pageSettings() {
   <div class="row"><button id="exportXlsx" title="Download everything as one Excel file">Export to Excel</button></div></div>
   <div class="card"><h2 style="margin-top:0">Handover</h2><p>At the end of the year, download the handover zip and send it to the next admin. It holds the whole data folder, this app (KAM.html) and a summary to check that everything arrived.</p>
   <div class="row"><button class="primary" id="handover" title="Download the data folder, the app and a summary as one zip">Download handover zip</button></div></div>
-  <div class="card"><h2 style="margin-top:0">SACCO settings</h2>${s ? `<div class="form">${["sacco_name", "currency", "fund_name", "loan_rate", "loan_max_months", "default_fee", "registration_fee", "vision", "admin", "admin_year", "dev_email"].map(k => `<label>${esc(LABELS[k] || k)}</label><div>${esc(asText(s.props[k]))}</div>`).join("")}
+  <div class="card"><h2 style="margin-top:0">SACCO settings</h2>${s ? `<div class="form">${["sacco_name", "currency", "fund_name", "loan_rate", "loan_max_months", "default_fee", "registration_fee", "vision", "admin", "admin_year", "dev_email", "mail_account"].map(k => `<label>${esc(LABELS[k] || k)}</label><div>${esc(asText(s.props[k]))}</div>`).join("")}
     ${dataYears(db).concat(view.year + 1).filter((x, i, a) => a.indexOf(x) === i).map(y => `<label>Savings target ${y}</label><div>${money(s.props["target_" + y] || 0)}</div>`).join("")}</div>
     <div class="row"><button data-edit="${esc(s.path)}" title="Change the settings">Edit settings</button></div>` : `<p>This folder has no settings note yet.</p><button id="setup" class="primary" title="Create kam-settings.md and the folders">Set up this folder for KAM</button>`}</div>
   ${deletedNotes().length ? `<div class="card"><h2 style="margin-top:0">Deleted notes (${deletedNotes().length})</h2><p class="muted small">Deleted notes are kept in the archive folder and can be put back.</p>${tbl(["Deleted", "Note", "Was in", ""], deletedNotes().sort((a, b) => String(b.props.deleted).localeCompare(String(a.props.deleted))).map(n => tr([esc(String(n.props.deleted || "").replace("T", " ").slice(0, 16)), esc(n.name), esc(String(n.props.deleted_from || "")), `<button class="lnk" data-restore="${esc(n.path)}" title="Put this note back where it was">Restore</button>`])))}</div>` : ""}

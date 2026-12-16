@@ -194,6 +194,14 @@ function memberRow(db, m, year, mIdx) {
     loan: loanOutstanding(db, m.code, repMonth), monthlyTarget, currentTarget, annualTarget, gap, consistency, insight, paidMonths, momentum, risk, monthly,
   };
 }
+/* the figures of one member's personal statement (1.9): savings brought forward, saved this year, total saved, interest and fund value at the end of the reporting month */
+function statementFigures(db, alloc, code, year, mIdx) {
+  const repMonth = monthKey(year, mIdx), prevEnd = monthKey(year - 1, 12);
+  const savedYear = Array.from({ length: mIdx }, (_, i) => savingsIn(db, code, year, monthKey(year, i + 1))).reduce((a, b) => a + b, 0);
+  const interestYear = [...alloc.byMonth].filter(([m]) => yearOf(m) === year && m <= repMonth).reduce((a, [, sh]) => a + (sh.get(code) || 0), 0);
+  return { month: repMonth, broughtForward: savingsBalance(db, code, prevEnd), savedYear, totalSaved: savingsBalance(db, code, repMonth),
+    interestMonth: interestOf(alloc, code, year, repMonth), interestYear, fundValue: fundBalance(db, alloc, code, repMonth) };
+}
 const activeMembers = db => db.members.filter(m => !m.status || /^(active|paused)$/i.test(m.status));
 
 /* ---------------------------------------------------------------- dashboard figures – Group Dashboard rows 5–7 and 65–73 */
@@ -273,4 +281,4 @@ function inWords(n) {
   return parts.join(" ").trim();
 }
 
-if (typeof module !== "undefined") module.exports = { pctText, KINDS, MONTHS, num, monthKey, addMonths, monthRange, buildDb, allocateInterest, interestOf, fundBalance, savingsBalance, savingsIn, kindSum, fundRows, loanSchedule, loanState, loanYear, loanOutstanding, receiptSummary, cashAtHand, memberRow, kpis, yearActuals, quarterActuals, statement, dividendSplit, checks, inWords, lastDataMonth, dataYears };
+if (typeof module !== "undefined") module.exports = { statementFigures, pctText, KINDS, MONTHS, num, monthKey, addMonths, monthRange, buildDb, allocateInterest, interestOf, fundBalance, savingsBalance, savingsIn, kindSum, fundRows, loanSchedule, loanState, loanYear, loanOutstanding, receiptSummary, cashAtHand, memberRow, kpis, yearActuals, quarterActuals, statement, dividendSplit, checks, inWords, lastDataMonth, dataYears };

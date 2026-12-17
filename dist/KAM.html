@@ -2100,7 +2100,11 @@ function bindUap() {
   if ($("uapFile")) $("uapFile").onchange = e => { const f = e.target.files[0]; if (f) loadUapFile(f); };
   if ($("uapClear")) $("uapClear").onclick = () => { view.uap = null; render(); };
   document.querySelectorAll("[data-uapm]").forEach(el => el.onchange = () => { el.checked ? view.uap.ticked.add(el.dataset.uapm) : view.uap.ticked.delete(el.dataset.uapm); render(); });
-  document.querySelectorAll("[data-uapd]").forEach(el => el.ontoggle = () => { view.uapOpen = view.uapOpen || new Set(); el.open ? view.uapOpen.add(el.dataset.uapd) : view.uapOpen.delete(el.dataset.uapd); });
+  document.querySelectorAll("[data-uapd]").forEach(el => {
+    const mark = open => { view.uapOpen = view.uapOpen || new Set(); open ? view.uapOpen.add(el.dataset.uapd) : view.uapOpen.delete(el.dataset.uapd); };
+    el.ontoggle = () => mark(el.open);                                   /* the click flips it just after this runs, so also note it at click time */
+    const s = el.querySelector("summary"); if (s) s.addEventListener("click", () => mark(!el.open));
+  });
   document.querySelectorAll("[data-uapkind]").forEach(el => el.onchange = () => { view.uap.st.rows[Number(el.dataset.uapkind)].kind = el.value; render(); });
   if ($("uapApply")) $("uapApply").onclick = () => guarded(async () => {
     const { rec } = uapView(), todo = rec.filter(m => view.uap.ticked.has(m.month));

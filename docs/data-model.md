@@ -23,7 +23,7 @@ KAM-data/
 
 | type | Properties | Notes |
 | --- | --- | --- |
-| settings | sacco_name, currency, amount_display (numbers / code / USh / slash; 1.4), structure_version, last_backup, appdev, dev_email, fund_name, interest_rule, loan_rate, loan_max_months, default_fee, registration_fee, target_YYYY (one per year), vision, highlights (list), agenda (list "item \| responsible"), banknotes (list), admin, admin_year | One per folder |
+| settings | sacco_name, currency, amount_display (numbers / code / USh / slash; 1.4), structure_version, last_backup, appdev, dev_email, mail_account, fund_name, interest_rule, loan_rate, loan_max_months, default_fee, registration_fee, target_YYYY (one per year), vision, highlights (list), agenda (list "item \| responsible"), banknotes (list), admin, admin_year | One per folder |
 | member | code, title (name), short_name (charts and pills; 1.4), status (active / paused / left / prospective), joined, role, country, city, timezone (e.g. Africa/Kampala), email, phone, monthly_target, annual_target, workbook_interest_YYYY | workbook_interest_YYYY keeps the interest the workbook showed, for comparison |
 | transaction | date, member (link), kind, amount, loan (link), project (link), reference, source | kind: savings, withdrawal, membership, welfare, penalty, loan_interest, loan_repayment, investment_return, other_income, expense. One note per payment |
 | loan | code, member, guarantor, applied, approved, paid_out, amount, rate (0.05), months (4), purpose, status | Repayments and interest are transactions linked to the loan |

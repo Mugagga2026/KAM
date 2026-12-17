@@ -1,5 +1,48 @@
 # What's new
 
+### KAM 1.10 – update the app from the app, and a web link · 2026-12-17
+
+- **Settings › Update KAM**: press *Check for a new version*. KAM asks GitHub (only when you press the button) and, if there is a newer version, offers *Choose my KAM file and update*: pick the file you open KAM from, confirm the browser's question, and the new version is saved over it. It refuses any file that is not a KAM app file. Your data folder is not touched, and nothing from it is sent anywhere – KAM only downloads the new app file.
+- **A web link**: KAM is also published at **https://mugagga2026.github.io/KAM/** and always shows the newest version. Opened from there, *Update KAM* simply offers *Reload this page*. Chrome or Edge on a computer, as before. The page holds only the app and the made-up demo data; the data folder is chosen on your own computer. Chrome remembers the data folder separately for the web link and for a downloaded file, so choose it once in each.
+
+**Try:**
+- [ ] In Settings find Update KAM – it shows this version, and a button to check for a newer one (or Reload when KAM was opened from the web link) <!-- show: #updateCard; tab: settings -->
+- [ ] Press Check for a new version – it says you have the newest version, or offers the update (only press Choose my KAM file if you want to update now; skip this step when KAM was opened from the web link) <!-- show: #updateCard; tab: settings -->
+- [ ] About › What's new lists KAM 1.10 with these steps <!-- show: #whatsNew; tab: about -->
+
+### KAM 1.9 – personal statements for each member · 2026-12-16
+
+- **Personal statements** (Updates, below the group update): one row per member with **Email** and **WhatsApp** buttons. Each opens a message with that member's own figures – balance brought forward, saved this year, total saved, interest this month and this year, and fund value. You press Send in Gmail or WhatsApp; KAM sends nothing itself. A statement never shows another member's figures.
+- **Gmail account for statements** (Settings): enter the KAM Gmail account and the emails open in a Gmail compose window for that account (be signed in to it in this browser). Leave it empty and they open in your usual mail program.
+- **Mark statements as sent** records one note in *Sent*, as the group update does.
+- **Data folder update**: this version adds one setting to the data folder (the Gmail account). KAM offers the one-click update; nothing already in the folder changes.
+- **▶ Present**: pressing Esc right after starting no longer leaves the browser stuck in full screen. The tests now wait for full screen to end (they failed now and then).
+
+**Try:**
+- [ ] On Updates scroll to Personal statements – every member has Email and WhatsApp buttons (just look; don't send anything) <!-- show: #stmts; tab: updates -->
+- [ ] In Settings find Gmail account for statements – enter the KAM Gmail account there <!-- show: [title='Change the settings']; tab: settings -->
+- [ ] About › What's new lists KAM 1.9 with these steps <!-- show: #whatsNew; tab: about -->
+
+### KAM 1.8 – Edit where you need it · 2026-11-30
+
+- **Receipts**: under the table, **Payments in 2026** lists every payment of the year – open it and press **Edit** to correct or delete one, or **Receipt** to send the member a receipt. It stays open while you work.
+- **Loans**: every loan row has **Edit** beside Open, and on a loan's own page each payment has **Edit**.
+- **Expenses** and **Fund & interest** already had Edit on every row; Help now says so.
+
+**Try:**
+- [ ] On Receipts open Payments at the bottom – every payment has Receipt and Edit (just look; don't change real payments) <!-- show: #rcPayments; tab: receipts -->
+- [ ] On Loans each loan row has Edit next to Open <!-- show: .tablewrap; tab: loans -->
+- [ ] About › What's new lists KAM 1.8 with these steps <!-- show: #whatsNew; tab: about -->
+
+### KAM 1.7.1 – the group's logo · 2026-11-30
+
+- **The app wears the group's logo**: the tree of Kamuli Kwagalana replaces the coin stacks in the top bar, on the welcome screen and as the browser tab icon. It sits on a white tile so it reads in light and dark mode.
+
+**Try:**
+- [ ] Look at the top bar – the tree logo is there, next to KAM and the version <!-- show: .brand; tab: home -->
+- [ ] Look at the browser tab – the tree is the tab icon (reload the tab if the browser remembers the old one) <!-- show: .brand; tab: home -->
+- [ ] About › What's new lists KAM 1.7.1 with these steps <!-- show: #whatsNew; tab: about -->
+
 ### KAM 1.7 – small fixes after the handover · 2026-11-30
 
 - **Loan rates print cleanly**: a rate such as 7% shows as 7%, not 7.000000000000001%, on Loans and on the printed loan application.

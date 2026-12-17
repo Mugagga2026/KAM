@@ -65,13 +65,13 @@ def main():
         "agenda": ["Opening prayer | Selected member", "Welcome note and introduction | Chairperson", "Review of previous minutes | Secretary",
                    "Review of financial position | Treasurer", "Any other SACCO business | Chairperson", "AOB | Round table", "Closing prayer | Selected member"],
         "banknotes": [50000, 20000, 10000, 5000, 2000, 1000, 500, 200, 100],
-        "admin": "K001", "admin_year": 2026, "appdev": "on", "dev_email": "developer@example.com", "amount_display": "numbers", "structure_version": 2, "last_backup": "2026-11-20",
+        "admin": "K001", "admin_year": 2026, "appdev": "on", "dev_email": "arnold.mugagga@gmail.com", "amount_display": "numbers", "structure_version": 3, "mail_account": "", "last_backup": "2026-11-20",
     }, "Demo data – every name and amount here is invented.")
 
     for code, name, country, city, tz, target, role in MEMBERS:
         note(f"members/{code} {name}.md", {
             "type": "member", "code": code, "title": name, "short_name": name.split()[0], "status": "active", "joined": "2024-01-15",
-            "country": country, "city": city, "timezone": tz, "email": f"{name.split()[0].lower()}@example.com", "phone": "",
+            "country": country, "city": city, "timezone": tz, "email": f"{name.split()[0].lower()}@example.com", "phone": f"+256 700 000 {int(code[1:]):03d}",
             "role": role, "monthly_target": target, "annual_target": target * 12,
             "workbook_interest_2025": random.randint(40, 90) * 10000, "workbook_interest_2026": random.randint(60, 140) * 10000,
         })

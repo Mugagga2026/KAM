@@ -3,12 +3,13 @@
 
 /* ---------------------------------------------------------------- one-click data folder updates (as in Horizons: never changes existing notes,
    only adds what a new version needs – missing settings and folders) */
-const STRUCTURE_VERSION = 2;
+const STRUCTURE_VERSION = 3;
 const STRUCTURE = [
   { v: 2, what: "Amounts shown as plain numbers (Settings › How amounts are shown)", settings: { amount_display: "numbers" } },
   { v: 2, what: "A History folder that logs every change", folder: "history" },
   { v: 2, what: "An archive folder: deleted notes go there and can be restored", folder: "archive/deleted" },
   { v: 2, what: "A folder for closed months", folder: "closed months" },
+  { v: 3, what: "A setting for the Gmail account that sends the personal statements (Settings › Gmail account for statements)", settings: { mail_account: "" } },
 ];
 const structureVersion = () => num(db && db.settings.structure_version) || 1;
 function structureBanner() {
@@ -202,6 +203,55 @@ function showSlide() {
 }
 function stopPresent() { const o = $("present"); if (o) o.hidden = true; try { if (document.fullscreenElement) document.exitFullscreen(); } catch {} }
 
+/* ---------------------------------------------------------------- update the app itself (1.10)
+   Only when the admin presses the button: download the newest KAM from the official GitHub repository and, after a confirmation,
+   save it over the admin's own KAM file. The data folder is not touched and nothing from it is sent anywhere. */
+const UPDATE_URL = "https://raw.githubusercontent.com/Mugagga2026/KAM/main/dist/KAM.html";
+const appHosted = () => /^https?:$/.test(location.protocol);   /* opened from a web address: that page is always the newest, there is no file to save over */
+const verParts = v => String(v).split(".").map(n => parseInt(n, 10) || 0);
+function isNewer(a, b) { const x = verParts(a), y = verParts(b); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0; } return false; }
+function readAppInfo(text) {   /* the version and date inside a KAM file, or null when it is not one */
+  const m = String(text).match(/const APP = \{"version": "([^"]+)", "date": "([^"]+)"/);
+  return m ? { version: m[1], date: m[2] } : null;
+}
+async function fetchLatestApp() {
+  const r = await fetch(UPDATE_URL, { cache: "no-store" });
+  if (!r.ok) throw new Error(`GitHub answered ${r.status}`);
+  const text = await r.text(), info = readAppInfo(text);
+  if (!/^<!DOCTYPE html>/i.test(text) || !info || text.length < 100000) throw new Error("The downloaded file does not look like KAM, so nothing was changed.");
+  return { ...info, text };
+}
+async function installApp(latest) {   /* the admin picks the file they open KAM from; it is checked and then replaced */
+  if (!window.showOpenFilePicker) throw new Error("This browser cannot save over a file. Use Chrome or Edge.");
+  const [h] = await showOpenFilePicker({ multiple: false, types: [{ description: "Your KAM file", accept: { "text/html": [".html", ".htm", ".Html"] } }] });
+  if (!readAppInfo(await (await h.getFile()).text())) throw new Error("That file is not a KAM app file – nothing was changed.");
+  const w = await h.createWritable(); await w.write(latest.text); await w.close();
+  return h.name;
+}
+function updateCard() {
+  return `<div class="card" id="updateCard"><h2 style="margin-top:0">Update KAM</h2><p>This is KAM <b>${esc(APP.version)}</b> (${esc(APP.date)}).</p>
+  ${appHosted() ? `<p>You opened KAM from a web address, so reloading the page always gives you the newest version.</p><div class="row"><button id="reloadApp" title="Load the page again">Reload this page</button></div>`
+  : `<p>Look for a newer version on GitHub and save it over your KAM file. Your data folder is not touched, and nothing from it is sent anywhere – KAM only downloads the new app file, and only when you press the button.</p>
+  <div class="row"><button class="primary" id="updateCheck" title="Ask GitHub whether there is a newer version">Check for a new version</button></div><div id="updateOut" class="small" style="margin-top:8px"></div>`}</div>`;
+}
+function bindUpdate() {
+  if ($("reloadApp")) $("reloadApp").onclick = () => location.reload();
+  if (!$("updateCheck")) return;
+  $("updateCheck").onclick = async () => {
+    const out = $("updateOut"); out.textContent = "Looking for a new version…";
+    try {
+      const latest = await fetchLatestApp();
+      if (!isNewer(latest.version, APP.version)) { out.innerHTML = `✓ You have the newest version (KAM ${esc(APP.version)}).`; return; }
+      out.innerHTML = `<div class="banner warn">KAM <b>${esc(latest.version)}</b> (${esc(latest.date)}) is available – you have ${esc(APP.version)}. Press the button, choose the file you open KAM from, and confirm the browser's question. Your data folder stays as it is.</div>
+        <div class="row"><button class="primary" id="updateInstall" title="Choose your KAM file and save the new version over it">Choose my KAM file and update</button></div>`;
+      $("updateInstall").onclick = async () => {
+        try { const name = await installApp(latest); out.innerHTML = `✓ Saved KAM ${esc(latest.version)} into <b>${esc(name)}</b>. <button id="updateReload" title="Load the new version now">Reload now</button> (or open that file again).`; $("updateReload").onclick = () => location.reload(); }
+        catch (e) { out.innerHTML = e && e.name === "AbortError" ? "Cancelled – nothing was changed." : `<span class="bad">${esc(e && e.message || e)}</span>`; }
+      };
+    } catch (e) { out.innerHTML = `<span class="bad">Could not check for a new version: ${esc(e && e.message || e)}. Are you online?</span>`; }
+  };
+}
+
 /* ---------------------------------------------------------------- test mode (as in Horizons): after an update, try what's new step by step */
 const testKey = (v, i) => `kam-test-${v}-${i}`;
 const lsGet = k => { try { return localStorage.getItem(k) || ""; } catch { return ""; } };
@@ -292,16 +342,20 @@ const HELP = {
     { q: "Enter a whole month at once", a: "Monthly round – one table for every member's payments in a month.", show: "[data-round]" },
     { q: "See only one member", a: "Click their pill; the group totals hide until you pick All members again.", show: "#mpills" },
     { q: "Open or fold the members' rows", a: "Click a member's line, or Expand all / Collapse all.", show: "#rcToggle" },
+    { q: "Correct or delete a payment", a: "Open Payments at the bottom of the page and press Edit on the payment. A closed month asks first.", show: "#rcPayments" },
     { q: "Close a month", a: "Once a month's payments and fund statement are checked, close it. Later changes ask first and are flagged in History.", show: "#closeMonth" } ] },
   interest: { title: "Fund & interest", about: "The fund month by month and how its interest is shared among the members.", items: [
     { q: "Enter the fund statement", a: "+ Fund statement each month: deposits, withdrawals and interest from the statement.", show: "[data-new='fund']" },
+    { q: "Correct a fund statement", a: "Press Edit at the end of its row.", show: "[data-edit]" },
     { q: "Why is a member's interest different from the workbook?", a: "The workbook's formulas credited more than the fund earned. The app shares exactly what the fund earned, by balance at the start of each month." } ] },
   loans: { title: "Loans", about: "Loans, repayments, interest on the declining balance, and the printable loan application.", items: [
     { q: "Start a loan request", a: "+ Loan request – fill in member, guarantor, amount and purpose; add the payout date when it is paid.", show: "[data-new='loan']" },
     { q: "Record a repayment", a: "Open the loan and press + Repayment, or use + Payment with kind Loan repayment." },
+    { q: "Correct a loan or one of its payments", a: "Press Edit at the end of the loan's row, or open the loan and press Edit on a payment.", show: "[data-edit]" },
     { q: "Print the application form", a: "Open the loan › Loan application form › Print." } ] },
   expenses: { title: "Expenses", about: "Approved funding sources and the expenses paid from them, with the running balance.", items: [
-    { q: "Record an expense", a: "+ Expense – link it to the project or activity.", show: "[data-paykind='expense']" } ] },
+    { q: "Record an expense", a: "+ Expense – link it to the project or activity.", show: "[data-paykind='expense']" },
+    { q: "Correct an expense or a funding source", a: "Press Edit at the end of its row.", show: "[data-edit]" } ] },
   projects: { title: "Projects", about: "Objectives, projects and activities, and the project tracker timeline.", items: [
     { q: "Add a project", a: "+ Project – give it a code, an objective and dates.", show: "[data-new='project']" },
     { q: "Plan the work", a: "+ Task adds a line to the tracker timeline.", show: "[data-new='task']" } ] },
@@ -309,8 +363,9 @@ const HELP = {
     { q: "Prepare a meeting", a: "+ Meeting creates the note with the standing agenda.", show: "[data-newmeeting]" } ] },
   plans: { title: "Plans", about: "The SACCO's plans – investment, technology, treasury, welfare and more.", items: [
     { q: "Write a plan", a: "Edit next to the plan, or + Plan for a new one.", show: "[data-new='plan']" } ] },
-  updates: { title: "Updates", about: "The monthly update to the members by email and WhatsApp.", items: [
+  updates: { title: "Updates", about: "The monthly update to the members by email and WhatsApp, and each member's own statement.", items: [
     { q: "Send the monthly update", a: "Copy the update, open the email (everyone in BCC), paste, send. Then post the short version on WhatsApp and Mark as sent.", show: "#copyMail" },
+    { q: "Send each member their own statement", a: "Under Personal statements, press Email (opens Gmail or your mail program) or WhatsApp for each member and press Send there. Each statement shows only that member's own figures. Then Mark statements as sent.", show: "#stmts" },
     { q: "Send the update as a PDF", a: "Save as PDF, choose Save as PDF in the print window, and attach the file to the email.", show: "#pdfUpdate" } ] },
   yearend: { title: "Year-end", about: "The dividend calculation and share-out list, and the cash count.", items: [
     { q: "Share out at year-end", a: "Choose the year and the amount to share; each member gets a share by their savings. Print it for signing and save it as the year's record.", show: "#divYear" },
@@ -319,12 +374,13 @@ const HELP = {
     { q: "Find a change", a: "Search for a name or a word, or pick a month.", show: "#histQ" } ] },
   appdev: { title: "AppDev", about: "For the admin: how KAM is built, the data model, and comments for the developer.", items: [
     { q: "Report a problem or an idea", a: "Write it under Comments, then Send to the developer.", show: "#devNew" } ] },
-  settings: { title: "Settings", about: "The data folder, how amounts are shown, backups, the Excel export, the handover and the checks.", items: [
+  settings: { title: "Settings", about: "The data folder, how amounts are shown, backups, the Excel export, the handover, updating KAM and the checks.", items: [
     { q: "Make a backup", a: "Download backup – keep the zip somewhere safe.", show: "#backupBtn" },
     { q: "Get everything into Excel", a: "Export to Excel – one file with every member, payment and total.", show: "#exportXlsx" },
     { q: "Hand over to next year's admin", a: "Download handover zip and send it to them.", show: "#handover" },
     { q: "Show amounts with or without the currency", a: "How amounts are shown.", show: "#amountMode" },
     { q: "Bring back something deleted", a: "Deleted notes are listed here with Restore (only when there are any)." },
+    { q: "Update KAM to a newer version", a: "Update KAM – check GitHub for a newer version, then choose the KAM file you open and confirm. Your data folder is not touched.", show: "#updateCard" },
     { q: "Test what's new in a version", a: "Test mode – go through a version's new things step by step, or switch off the offer after updates.", show: "#testModeCard" } ] },
   about: { title: "About", about: "What KAM is, how it is built, the workbook analysis, what is waiting to be built and what's new.", items: [
     { q: "Where did my Excel sheet go?", a: "From the spreadsheet to KAM lists every sheet of the old workbook and the page that replaces it – click a page to open it. Help › Where did my sheet go? shows the same list from any page.", show: "#sheetMap" },

@@ -17,11 +17,11 @@ const FIELDS = {
   devnote: [["date", "date"], ["title", "text"], ["kind", DEV_KINDS], ["page", "text"], ["status", DEV_STATUS], ["sent", "date"]],
   year: [["year", "number"], ["pool", "number"], ["decided", "date"]], cashcount: [["date", "date"], ["title", "text"]], update: [["date", "date"], ["title", "text"]],
   settings: [["sacco_name", "text"], ["currency", "text"], ["fund_name", "text"], ["loan_rate", "number"], ["loan_max_months", "number"], ["default_fee", "number"], ["registration_fee", "number"],
-    ["vision", "text"], ["highlights", "list"], ["agenda", "list"], ["banknotes", "list"], ["admin", "text"], ["admin_year", "number"], ["amount_display", AMOUNT_MODES.map(x => x[0])], ["appdev", ["on", "off"]], ["dev_email", "text"], ["last_backup", "date"]],
+    ["vision", "text"], ["highlights", "list"], ["agenda", "list"], ["banknotes", "list"], ["admin", "text"], ["admin_year", "number"], ["amount_display", AMOUNT_MODES.map(x => x[0])], ["appdev", ["on", "off"]], ["dev_email", "text"], ["mail_account", "text"], ["last_backup", "date"]],
 };
 const LABELS = { title: "Name / title", sacco_name: "SACCO name", fund_name: "Fund name", loan_rate: "Loan interest per month (0.05 = 5%)", loan_max_months: "Longest repayment (months)", default_fee: "Default fee",
   registration_fee: "Registration fee", monthly_target: "Monthly savings target", annual_target: "Annual savings target", workbook_interest_2025: "Interest the workbook showed, 2025", workbook_interest_2026: "Interest the workbook showed, 2026",
-  paid_out: "Paid out", admin: "This year's admin (code)", admin_year: "Admin year", highlights: "Last month's highlights (one per line)", agenda: "Standing agenda (item | responsible, one per line)", banknotes: "Banknotes for the cash count", attendees: "Attendees (one per line)", short_name: "Short name (charts and pills)", amount_display: "How amounts are shown", last_backup: "Last backup", appdev: "AppDev page", dev_email: "Developer's email (AppDev)", page: "About the page" };
+  paid_out: "Paid out", admin: "This year's admin (code)", admin_year: "Admin year", highlights: "Last month's highlights (one per line)", agenda: "Standing agenda (item | responsible, one per line)", banknotes: "Banknotes for the cash count", attendees: "Attendees (one per line)", short_name: "Short name (charts and pills)", amount_display: "How amounts are shown", last_backup: "Last backup", appdev: "AppDev page", dev_email: "Developer's email (AppDev)", mail_account: "Gmail account for statements (leave empty to use your usual mail program)", page: "About the page" };
 const BODY_LABEL = { devnote: "Comment", meeting: "Minutes and decisions", plan: "The plan", loan: "Notes", member: "Notes", project: "Notes", settings: "Notes" };
 
 /* ---------------------------------------------------------------- the editor */
@@ -188,6 +188,8 @@ function wire() {
     else await navigator.clipboard.writeText(u.text);
     status("Copied. Open the email and paste (Ctrl+V).");
   });
+  bindUpdate();
+  if ($("stmtSent")) $("stmtSent").onclick = () => guarded(async () => { const month = `${MONTHS_LONG[view.month - 1]} ${view.year}`, list = activeMembers(db); await createNote("update", { date: todayISO(), title: `Personal statements – ${month}`, month: repMonthKey(), recipients: list.filter(m => m.email || m.phone).map(m => m.email || m.phone) }, `Personal statements for ${month} sent to: ${list.map(m => `${m.name} (${m.code})`).join(", ")}.`); refreshDb(); render(); status("Recorded as sent."); });
   if ($("markSent")) $("markSent").onclick = () => guarded(async () => { const u = updateParts(); await createNote("update", { date: todayISO(), title: u.subject, month: repMonthKey(), recipients: u.emails }, u.text); refreshDb(); render(); status("Recorded as sent."); });
   /* settings */
   if ($("pickFolder")) $("pickFolder").onclick = pickFolder;
@@ -267,7 +269,10 @@ document.addEventListener("keydown", e => {
   if (e.key === "F1") { e.preventDefault(); $("helpCard").hidden ? openHelp() : closeHelp(); }
   else if (e.key === "Escape" && !$("helpCard").hidden) { e.preventDefault(); closeHelp(); }
 });
-document.addEventListener("fullscreenchange", () => { if (!document.fullscreenElement && $("present") && !$("present").hidden) stopPresent(); });
+document.addEventListener("fullscreenchange", () => {
+  if (!document.fullscreenElement && $("present") && !$("present").hidden) stopPresent();
+  else if (document.fullscreenElement && $("present") && $("present").hidden) { try { document.exitFullscreen(); } catch {} }   /* Esc came before full screen started: leave it again */
+});
 document.title = `KAM ${APP.version}`;
 (async () => {
   let h = null; try { h = await idb("readonly", st => st.get("folder")); } catch {}

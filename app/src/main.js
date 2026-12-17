@@ -188,6 +188,7 @@ function wire() {
     else await navigator.clipboard.writeText(u.text);
     status("Copied. Open the email and paste (Ctrl+V).");
   });
+  bindUpdate();
   if ($("stmtSent")) $("stmtSent").onclick = () => guarded(async () => { const month = `${MONTHS_LONG[view.month - 1]} ${view.year}`, list = activeMembers(db); await createNote("update", { date: todayISO(), title: `Personal statements – ${month}`, month: repMonthKey(), recipients: list.filter(m => m.email || m.phone).map(m => m.email || m.phone) }, `Personal statements for ${month} sent to: ${list.map(m => `${m.name} (${m.code})`).join(", ")}.`); refreshDb(); render(); status("Recorded as sent."); });
   if ($("markSent")) $("markSent").onclick = () => guarded(async () => { const u = updateParts(); await createNote("update", { date: todayISO(), title: u.subject, month: repMonthKey(), recipients: u.emails }, u.text); refreshDb(); render(); status("Recorded as sent."); });
   /* settings */

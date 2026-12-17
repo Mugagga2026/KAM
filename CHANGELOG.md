@@ -1,5 +1,15 @@
 # What's new
 
+### KAM 1.10 – update the app from the app, and a web link · 2026-12-17
+
+- **Settings › Update KAM**: press *Check for a new version*. KAM asks GitHub (only when you press the button) and, if there is a newer version, offers *Choose my KAM file and update*: pick the file you open KAM from, confirm the browser's question, and the new version is saved over it. It refuses any file that is not a KAM app file. Your data folder is not touched, and nothing from it is sent anywhere – KAM only downloads the new app file.
+- **A web link**: KAM is also published at **https://mugagga2026.github.io/KAM/** and always shows the newest version. Opened from there, *Update KAM* simply offers *Reload this page*. Chrome or Edge on a computer, as before. The page holds only the app and the made-up demo data; the data folder is chosen on your own computer. Chrome remembers the data folder separately for the web link and for a downloaded file, so choose it once in each.
+
+**Try:**
+- [ ] In Settings find Update KAM – it shows this version, and a button to check for a newer one (or Reload when KAM was opened from the web link) <!-- show: #updateCard; tab: settings -->
+- [ ] Press Check for a new version – it says you have the newest version, or offers the update (only press Choose my KAM file if you want to update now; skip this step when KAM was opened from the web link) <!-- show: #updateCard; tab: settings -->
+- [ ] About › What's new lists KAM 1.10 with these steps <!-- show: #whatsNew; tab: about -->
+
 ### KAM 1.9 – personal statements for each member · 2026-12-16
 
 - **Personal statements** (Updates, below the group update): one row per member with **Email** and **WhatsApp** buttons. Each opens a message with that member's own figures – balance brought forward, saved this year, total saved, interest this month and this year, and fund value. You press Send in Gmail or WhatsApp; KAM sends nothing itself. A statement never shows another member's figures.

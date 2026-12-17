@@ -203,6 +203,55 @@ function showSlide() {
 }
 function stopPresent() { const o = $("present"); if (o) o.hidden = true; try { if (document.fullscreenElement) document.exitFullscreen(); } catch {} }
 
+/* ---------------------------------------------------------------- update the app itself (1.10)
+   Only when the admin presses the button: download the newest KAM from the official GitHub repository and, after a confirmation,
+   save it over the admin's own KAM file. The data folder is not touched and nothing from it is sent anywhere. */
+const UPDATE_URL = "https://raw.githubusercontent.com/Mugagga2026/KAM/main/dist/KAM.html";
+const appHosted = () => /^https?:$/.test(location.protocol);   /* opened from a web address: that page is always the newest, there is no file to save over */
+const verParts = v => String(v).split(".").map(n => parseInt(n, 10) || 0);
+function isNewer(a, b) { const x = verParts(a), y = verParts(b); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d > 0; } return false; }
+function readAppInfo(text) {   /* the version and date inside a KAM file, or null when it is not one */
+  const m = String(text).match(/const APP = \{"version": "([^"]+)", "date": "([^"]+)"/);
+  return m ? { version: m[1], date: m[2] } : null;
+}
+async function fetchLatestApp() {
+  const r = await fetch(UPDATE_URL, { cache: "no-store" });
+  if (!r.ok) throw new Error(`GitHub answered ${r.status}`);
+  const text = await r.text(), info = readAppInfo(text);
+  if (!/^<!DOCTYPE html>/i.test(text) || !info || text.length < 100000) throw new Error("The downloaded file does not look like KAM, so nothing was changed.");
+  return { ...info, text };
+}
+async function installApp(latest) {   /* the admin picks the file they open KAM from; it is checked and then replaced */
+  if (!window.showOpenFilePicker) throw new Error("This browser cannot save over a file. Use Chrome or Edge.");
+  const [h] = await showOpenFilePicker({ multiple: false, types: [{ description: "Your KAM file", accept: { "text/html": [".html", ".htm", ".Html"] } }] });
+  if (!readAppInfo(await (await h.getFile()).text())) throw new Error("That file is not a KAM app file – nothing was changed.");
+  const w = await h.createWritable(); await w.write(latest.text); await w.close();
+  return h.name;
+}
+function updateCard() {
+  return `<div class="card" id="updateCard"><h2 style="margin-top:0">Update KAM</h2><p>This is KAM <b>${esc(APP.version)}</b> (${esc(APP.date)}).</p>
+  ${appHosted() ? `<p>You opened KAM from a web address, so reloading the page always gives you the newest version.</p><div class="row"><button id="reloadApp" title="Load the page again">Reload this page</button></div>`
+  : `<p>Look for a newer version on GitHub and save it over your KAM file. Your data folder is not touched, and nothing from it is sent anywhere – KAM only downloads the new app file, and only when you press the button.</p>
+  <div class="row"><button class="primary" id="updateCheck" title="Ask GitHub whether there is a newer version">Check for a new version</button></div><div id="updateOut" class="small" style="margin-top:8px"></div>`}</div>`;
+}
+function bindUpdate() {
+  if ($("reloadApp")) $("reloadApp").onclick = () => location.reload();
+  if (!$("updateCheck")) return;
+  $("updateCheck").onclick = async () => {
+    const out = $("updateOut"); out.textContent = "Looking for a new version…";
+    try {
+      const latest = await fetchLatestApp();
+      if (!isNewer(latest.version, APP.version)) { out.innerHTML = `✓ You have the newest version (KAM ${esc(APP.version)}).`; return; }
+      out.innerHTML = `<div class="banner warn">KAM <b>${esc(latest.version)}</b> (${esc(latest.date)}) is available – you have ${esc(APP.version)}. Press the button, choose the file you open KAM from, and confirm the browser's question. Your data folder stays as it is.</div>
+        <div class="row"><button class="primary" id="updateInstall" title="Choose your KAM file and save the new version over it">Choose my KAM file and update</button></div>`;
+      $("updateInstall").onclick = async () => {
+        try { const name = await installApp(latest); out.innerHTML = `✓ Saved KAM ${esc(latest.version)} into <b>${esc(name)}</b>. <button id="updateReload" title="Load the new version now">Reload now</button> (or open that file again).`; $("updateReload").onclick = () => location.reload(); }
+        catch (e) { out.innerHTML = e && e.name === "AbortError" ? "Cancelled – nothing was changed." : `<span class="bad">${esc(e && e.message || e)}</span>`; }
+      };
+    } catch (e) { out.innerHTML = `<span class="bad">Could not check for a new version: ${esc(e && e.message || e)}. Are you online?</span>`; }
+  };
+}
+
 /* ---------------------------------------------------------------- test mode (as in Horizons): after an update, try what's new step by step */
 const testKey = (v, i) => `kam-test-${v}-${i}`;
 const lsGet = k => { try { return localStorage.getItem(k) || ""; } catch { return ""; } };
@@ -325,12 +374,13 @@ const HELP = {
     { q: "Find a change", a: "Search for a name or a word, or pick a month.", show: "#histQ" } ] },
   appdev: { title: "AppDev", about: "For the admin: how KAM is built, the data model, and comments for the developer.", items: [
     { q: "Report a problem or an idea", a: "Write it under Comments, then Send to the developer.", show: "#devNew" } ] },
-  settings: { title: "Settings", about: "The data folder, how amounts are shown, backups, the Excel export, the handover and the checks.", items: [
+  settings: { title: "Settings", about: "The data folder, how amounts are shown, backups, the Excel export, the handover, updating KAM and the checks.", items: [
     { q: "Make a backup", a: "Download backup – keep the zip somewhere safe.", show: "#backupBtn" },
     { q: "Get everything into Excel", a: "Export to Excel – one file with every member, payment and total.", show: "#exportXlsx" },
     { q: "Hand over to next year's admin", a: "Download handover zip and send it to them.", show: "#handover" },
     { q: "Show amounts with or without the currency", a: "How amounts are shown.", show: "#amountMode" },
     { q: "Bring back something deleted", a: "Deleted notes are listed here with Restore (only when there are any)." },
+    { q: "Update KAM to a newer version", a: "Update KAM – check GitHub for a newer version, then choose the KAM file you open and confirm. Your data folder is not touched.", show: "#updateCard" },
     { q: "Test what's new in a version", a: "Test mode – go through a version's new things step by step, or switch off the offer after updates.", show: "#testModeCard" } ] },
   about: { title: "About", about: "What KAM is, how it is built, the workbook analysis, what is waiting to be built and what's new.", items: [
     { q: "Where did my Excel sheet go?", a: "From the spreadsheet to KAM lists every sheet of the old workbook and the page that replaces it – click a page to open it. Help › Where did my sheet go? shows the same list from any page.", show: "#sheetMap" },

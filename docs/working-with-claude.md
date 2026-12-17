@@ -82,6 +82,7 @@ Defaults are used until answered.
 - **KAM 1.7.1** (2026-11-30): the group's logo (the Kamuli Kwagalana tree, traced from the group's own image) replaces the coin-stack logo in the top bar, on the welcome screen and as the tab icon (`app/src/logo.svg`).
 - **KAM 1.8** (2026-11-30): Edit where the figures are – Payments list with Edit and Receipt on Receipts, Edit on each loan row and each loan payment; Expenses and Fund & interest already had it.
 - **KAM 1.9** (2026-12-16): personal statements – on Updates, an Email and a WhatsApp button per member with their own figures (balance brought forward, saved this year, total saved, interest, fund value); a Gmail account setting so emails open in the KAM Gmail account; Mark statements as sent. Data folder structure 3 (adds `mail_account`).
+- **KAM 1.10** (2026-12-17): Settings › Update KAM (checks `UPDATE_URL` in `features.js` = `dist/KAM.html` on `main`, and saves the new version over the admin's own file after checking it is a KAM file; only on a button press, nothing sent); GitHub Pages (`.github/workflows/pages.yml`) publishes `dist/KAM.html` to https://mugagga2026.github.io/KAM/ on every merge to `main`.
 
 ## Status
 

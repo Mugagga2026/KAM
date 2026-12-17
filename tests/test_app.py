@@ -197,6 +197,33 @@ def main():
         others = pg.evaluate("activeMembers(db).slice(1).some(m => statementParts(activeMembers(db)[0]).text.includes(m.name))")
         check(not others, "a statement never names another member")
         pg.evaluate("db.settings.mail_account = ''; go('home')")
+        # 1.10 – Update KAM: check GitHub, save the new version over the admin's own file (GitHub is stood in for by a route)
+        import re
+        cur = open(os.path.join(DIST, "KAM.html"), encoding="utf-8").read()
+        newer = re.sub(r'(const APP = \{"version": ")[^"]+', r'\g<1>9.9', cur, count=1)
+        served = {"text": newer}
+        up = ctx.new_page()
+        up.route("https://raw.githubusercontent.com/**", lambda r: r.fulfill(status=200, body=served["text"], content_type="text/plain; charset=utf-8", headers={"access-control-allow-origin": "*"}))
+        up.goto("file://" + os.path.join(DIST, "KAM.html") + "#demo"); up.wait_for_selector("#tabs button")
+        up.evaluate("go('settings')"); up.wait_for_timeout(150)
+        check(up.locator("#updateCard").count() == 1 and up.locator("#updateCheck").count() == 1 and up.locator("#reloadApp").count() == 0, "a KAM opened as a file offers Update KAM")
+        up.evaluate("""window.__w = null; window.__pick = 'ok'; window.showOpenFilePicker = async () => [{ name: 'KAM.Html',
+          getFile: async () => new File([window.__pick === 'ok' ? '<!DOCTYPE html>const APP = {"version": "1.0", "date": "2020-01-01"' : 'hello'], 'KAM.Html'),
+          createWritable: async () => ({ write: async t => { window.__w = t; }, close: async () => {} }) }]; 0""")
+        up.click("#updateCheck"); up.wait_for_selector("#updateInstall")
+        check("9.9" in up.inner_text("#updateOut"), "Update KAM finds a newer version")
+        up.evaluate("window.__pick = 'other'"); up.click("#updateInstall"); up.wait_for_timeout(200)
+        check(up.evaluate("window.__w") is None and "not a KAM app file" in up.inner_text("#updateOut"), "Update KAM refuses to overwrite a file that is not KAM")
+        up.click("#updateCheck"); up.wait_for_selector("#updateInstall"); up.evaluate("window.__pick = 'ok'"); up.click("#updateInstall"); up.wait_for_timeout(200)
+        check(up.evaluate("window.__w") == newer and "Saved KAM 9.9" in up.inner_text("#updateOut"), "Update KAM saves the new version over the chosen KAM file")
+        served["text"] = cur; up.click("#updateCheck"); up.wait_for_timeout(300)
+        check("newest version" in up.inner_text("#updateOut"), "Update KAM says so when there is nothing newer")
+        served["text"] = "<html>not kam</html>"; up.click("#updateCheck"); up.wait_for_timeout(300)
+        check("does not look like KAM" in up.inner_text("#updateOut"), "Update KAM refuses a download that is not KAM")
+        up.close()
+        pg.evaluate("go('settings')"); pg.wait_for_timeout(150)
+        check(pg.locator("#reloadApp").count() == 1 and pg.locator("#updateCheck").count() == 0, "opened from a web address, KAM offers Reload instead of Update")
+        pg.evaluate("go('home')")
         # 1.5 – the top bar as in Horizons, test mode
         check(pg.inner_text("#appVersion").startswith("v1.") and "·" in pg.inner_text("#appVersion"), "the version and date sit under the logo")
         check("Demo data" in pg.inner_text("#folderChip") and pg.locator("#leaveDemo").count() == 1 and pg.locator("#demoBand").count() == 0, "the demo shows in the folder chip, no yellow band")

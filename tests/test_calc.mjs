@@ -5,11 +5,13 @@ import path from "node:path";
 import vm from "node:vm";
 import { spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
+import { buildPdf } from "./uap_fixture.mjs";
+import { spawnSync as run } from "node:child_process";
 
 const ROOT = path.dirname(path.dirname(fileURLToPath(import.meta.url)));
-const ctx = { module: {}, console, Blob, File, DOMException, TextEncoder, setTimeout, clearTimeout, Promise };
+const ctx = { module: {}, console, Blob, File, DOMException, TextEncoder, TextDecoder, DecompressionStream, Uint8Array, setTimeout, clearTimeout, Promise };
 vm.createContext(ctx);
-for (const f of ["store.js", "calc.js"]) vm.runInContext(fs.readFileSync(path.join(ROOT, "app/src", f), "utf8"), ctx, { filename: f });
+for (const f of ["store.js", "calc.js", "uap.js"]) vm.runInContext(fs.readFileSync(path.join(ROOT, "app/src", f), "utf8"), ctx, { filename: f });
 vm.runInContext("this.parseNote = parseNote; this.serializeNote = serializeNote; this.makeZip = makeZip;", ctx);
 const C = ctx.module.exports;
 let fails = 0;
@@ -111,5 +113,33 @@ for (const v of ["line one\nline two", 'a "quote"', "C:\\temp\\", "back\\nslash-
   const back = ctx.parseNote(ctx.serializeNote({ k: v }, ["k"], "")).props.k;
   check(back === v, `property text round trip: ${JSON.stringify(v)}`);
 }
+
+/* ---- reading a fund statement (UAP) from a PDF – made-up statements, three ways of writing the same PDF */
+{
+  const variants = [["plain", buildPdf("plain")], ["hex codes + ToUnicode", buildPdf("hex")], ["ASCII85 + Flate", buildPdf("a85")]];
+  const q = run("which", ["qpdf"]); if (q.status === 0) { fs.writeFileSync("/tmp/kam-uap-a.pdf", buildPdf("plain")); const r = run("qpdf", ["--object-streams=generate", "/tmp/kam-uap-a.pdf", "/tmp/kam-uap-b.pdf"]); if (r.status === 0) variants.push(["object streams (qpdf)", fs.readFileSync("/tmp/kam-uap-b.pdf")]); }
+  for (const [name, buf] of variants) {
+    const st = await C.readStatementPdf(new Uint8Array(buf)), ms = C.uapMonths(st);
+    const sep = ms.find(m => m.month === "2026-09"), oct = ms.find(m => m.month === "2026-10");
+    check(st.rows.length === 6 && st.opening === 1000000, `statement (${name}): 6 lines read, opening balance 1,000,000`);
+    check(sep && sep.deposits === 2500000 && sep.interest === 52000 && sep.withdrawals === 0, `statement (${name}): September = deposits 2,500,000, interest 52,000`);
+    check(oct && oct.deposits === 800000 && oct.interest === 48000 && oct.withdrawals === 500000, `statement (${name}): October = deposits 800,000, interest 48,000, withdrawals 500,000`);
+    check(ms.every(m => m.check === 0) && st.warnings.length === 0, `statement (${name}): the statement adds up month by month, no warnings`);
+  }
+  let err = ""; try { await C.readStatementPdf(new TextEncoder().encode("hello")); } catch (e) { err = e.message; } check(/not a PDF/.test(err), "a file that is not a PDF is refused in plain words");
+  /* reconciliation against the members' savings */
+  const mk = (code, date, amount, kind = "savings") => ({ type: "transaction", name: code + date, props: { date, member: code, kind, amount } });
+  const notes = [{ type: "member", name: "K001", props: { code: "K001", title: "Test One" } }, { type: "member", name: "K002", props: { code: "K002", title: "Test Two" } },
+    mk("K001", "2026-09-03", 1500000), mk("K002", "2026-09-09", 900000), mk("K001", "2026-10-12", 800000),
+    { type: "fund", name: "f", props: { month: "2026-09", deposits: 2500000, withdrawals: 0, interest: 50000 } }];
+  const rec = C.uapReconcile(C.buildDb(notes, {}), C.uapMonths(C.parseStatement(await C.pdfLines(new Uint8Array(buildPdf("plain"))))));
+  const rs = rec.find(m => m.month === "2026-09"), ro = rec.find(m => m.month === "2026-10");
+  check(rs.recordedSavings === 2400000 && rs.depositDiff === 100000, "reconciliation: September deposits 2,500,000 vs savings recorded 2,400,000 → difference 100,000");
+  check(rs.onlyStatement.length === 1 && rs.onlyStatement[0].amount === 1000000 && rs.onlyKam.length === 1 && rs.onlyKam[0].amount === 900000, "reconciliation: shows the 1,000,000 only on the statement and the 900,000 only in KAM");
+  check(ro.depositDiff === 0, "reconciliation: October deposits match the savings recorded");
+  check(rs.interestInKam === 50000 && rs.interestDiff === 2000 && ro.interestInKam === null, "reconciliation: statement interest vs the interest held in KAM");
+  check(ro.withdrawalDiff === 500000, "reconciliation: a withdrawal on the statement that is not recorded in KAM shows as a difference");
+}
+
 console.log(fails ? `${fails} FAILED` : "ALL PASSED");
 process.exit(fails ? 1 : 0);

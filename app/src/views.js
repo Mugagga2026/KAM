@@ -318,6 +318,7 @@ function pageInterest() {
   <p class="muted small">"Workbook" is the figure the spreadsheet showed (kept on each member note). "App" is the recalculation from the payments and the fund's actual interest.</p>
   ${tbl(["Member", ...cmpYears.flatMap(y => [[`${y} workbook`, "n"], [`${y} app`, "n"], [`${y} difference`, "n"]])], [...rows, totals])}
   <p class="small">The fund itself earned ${cmpYears.map(y => `<b>${money(fundInterest(y))}</b> in ${y}`).join(", ")}.</p>
+  ${uapSection()}
   <h2>The fund month by month</h2>
   <div class="row noprint"><button data-new="fund" title="Enter a month's fund statement">+ Fund statement</button></div>
   ${tbl(["Month", ["Deposits", "n"], ["Withdrawals", "n"], ["Interest", "n"], ["Monthly total", "n"], ["Running total", "n"], ["Interest shared", "n"], ["Members' balance at start", "n"], ["Return per month", "n"], ""],

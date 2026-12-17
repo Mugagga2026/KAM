@@ -318,6 +318,30 @@ def main():
         # 1.9 – marking the personal statements as sent writes one record
         pg.click('#tabs [data-tab="updates"]'); nu = pg.evaluate("db.updates.length"); pg.click("#stmtSent"); pg.wait_for_selector(".banner.ok, #status.ok", timeout=5000) if False else pg.wait_for_timeout(500)
         check(pg.evaluate("db.updates.length") == nu + 1 and "Personal statements" in pg.evaluate("db.updates.at(-1).title || db.updates[0].title"), "Mark statements as sent records one note")
+        # 1.11 – upload a UAP statement (a made-up PDF), see the totals by month and the deposit differences, update the fund statements
+        import subprocess
+        subprocess.run(["node", os.path.join(ROOT, "tests", "uap_fixture.mjs"), "/tmp/uap-test.pdf", "plain"], check=True)
+        open("/tmp/not-a-pdf.pdf", "w").write("this is not a pdf")
+        pg.click('#tabs [data-tab="interest"]'); check(pg.locator("#uapCard").count() == 1 and pg.locator("#uapFile").count() == 1, "Fund & interest has the UAP statement card")
+        pg.set_input_files("#uapFile", "/tmp/not-a-pdf.pdf"); pg.wait_for_selector("#uapMsg.bad", timeout=5000)
+        check("not a PDF" in pg.inner_text("#uapMsg"), "a file that is not a PDF is refused in plain words")
+        pg.set_input_files("#uapFile", "/tmp/uap-test.pdf"); pg.wait_for_selector(".uapTable", timeout=8000)
+        tbl_text = pg.inner_text(".uapTable")
+        check("2026-09" in tbl_text and "2026-10" in tbl_text and "2,500,000" in tbl_text and "52,000" in tbl_text, "the uploaded statement is added up by month")
+        check(pg.locator(".uapTable .diff.bad").count() >= 1, "differences between the statement deposits and the recorded savings are shown")
+        pg.locator("details[data-uapd='2026-09'] summary").click(); check(pg.locator("details[data-uapd='2026-09'] [data-uapkind]").count() == 3, "opening a month lists the three lines read")
+        pg.select_option("[data-uapkind] >> nth=2", "ignore"); pg.wait_for_timeout(100)
+        check(pg.locator(".uapTable tbody tr").first.locator("td").nth(4).inner_text().strip() in ("0", "–", ""), "a line can be counted differently (interest line ignored → September interest 0)")
+        pg.select_option("[data-uapkind] >> nth=2", "interest"); pg.wait_for_timeout(100)
+        seen = []
+        def accept(d): seen.append(d.message); d.accept()
+        pg.on("dialog", accept); nfund = pg.evaluate("db.fund.length")
+        pg.click("#uapApply"); pg.wait_for_timeout(900); pg.remove_listener("dialog", accept)
+        f9 = pg.evaluate("db.fund.find(f => f.month === '2026-09' && !f.opening)"); f10 = pg.evaluate("db.fund.find(f => f.month === '2026-10' && !f.opening)")
+        check(f9 and f9["deposits"] == 2500000 and f9["interest"] == 52000 and f9["withdrawals"] == 0, "Update fund statements writes September from the statement")
+        check(f10 and f10["deposits"] == 800000 and f10["interest"] == 48000 and f10["withdrawals"] == 500000, "Update fund statements writes October from the statement")
+        check(pg.evaluate("[...alloc.byMonth.get('2026-09').values()].reduce((a, b) => a + b, 0)") == 52000, "the statement's interest is the interest shared among the members")
+        check(pg.locator(".uapTable .diff.bad").count() >= 1 and "same" in pg.inner_text(".uapTable"), "after updating, the interest matches and the table says so")
         # amounts setting, Excel export, backup
         pg.click('#tabs [data-tab="settings"]'); pg.select_option("#amountMode", "USh"); pg.wait_for_selector(".banner.ok")
         pg.click('#tabs [data-tab="home"]'); check("USh " in pg.inner_text(".kpis"), "amounts can be shown with USh")

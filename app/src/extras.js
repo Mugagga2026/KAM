@@ -86,7 +86,7 @@ const SHEETS = [
   { sheet: "Dividend Cal for EOY 2021 and Requests & Share - Dec2021 (hidden)", tab: "yearend", how: "The dividend calculation and the share-out list." },
   { sheet: "Dividends Calc (hidden)", tab: "yearend", how: "The old 2021 dividends – kept as history; this year's dividends are calculated on Year-end." },
   { sheet: "Sheet3 – cash count (hidden)", tab: "yearend", how: "The cash count by banknote." },
-  { sheet: "Interest earned (row on Receipts)", tab: "interest", how: "Enter the fund statement each month; KAM shares the interest among the members – nothing typed per member." },
+  { sheet: "Interest earned (row on Receipts)", tab: "interest", how: "Upload the UAP statement PDF (or enter the fund statement each month); KAM checks the deposits against the savings and shares the interest among the members – nothing typed per member." },
   { sheet: "The five graphs", tab: "home", how: "Year, quarter and monthly interest on Home; contributions and savings against targets on Members – all drawn from the payments." },
 ];
 const tabName = t => (TABS.find(x => x[0] === t) || [t, t])[1];
@@ -111,6 +111,7 @@ const TOUR = [
   { ch: "Recording money", tab: "receipts", sel: ".tablewrap", xl: "Receipts – the same layout, built from the payments", title: "The ledger", text: "The Receipts sheet as you know it: each member by month, the receipt summary, the fund and cash at hand. Pick a member's pill to see only them." },
   { ch: "Recording money", tab: "receipts", sel: "#rcToggle", xl: "Receipts – scrolling past each member's 8 rows", title: "Fold the members", text: "Each member folds to one line with their year's key numbers – click it to open, or Expand all / Collapse all." },
   { ch: "Recording money", tab: "receipts", sel: "#closeMonth", xl: "New – in the workbook anyone could change last month's numbers", title: "Close the month", text: "Once a month's payments and fund statement are checked against the statements, close it. Later changes ask first and show in History." },
+  { ch: "Loans and the fund", tab: "interest", sel: "#uapCard", xl: "The UAP deposits and interest rows on Receipts, typed in by hand", title: "Upload the UAP statement", text: "Upload the fund's PDF statement: KAM adds it up by month, checks the deposits against the members' savings, shows every difference, and fills in the fund statements – so the interest shared is the fund's own figure." },
   { ch: "Loans and the fund", tab: "interest", sel: "[data-new='fund']", xl: "The Interest earned row on Receipts", title: "The fund statement", text: "Each month, enter the fund's deposits and interest from its statement. The interest is then shared among the members automatically." },
   { ch: "Loans and the fund", tab: "interest", sel: ".card", xl: "Interest earned per member – now calculated, not typed", title: "How interest is shared", text: "By each member's balance at the start of the month. The shares always add up exactly to what the fund earned." },
   { ch: "Loans and the fund", tab: "loans", sel: "[data-new='loan']", xl: "Loan Application and EXP LOAN", title: "Loans", text: "A loan request, its approval and payout; repayments are payments linked to the loan. Open a loan for its repayment plan and the printable application form." },

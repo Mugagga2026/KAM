@@ -252,6 +252,77 @@ function bindUpdate() {
   };
 }
 
+/* ---------------------------------------------------------------- the UAP fund statement (1.11): upload the PDF, totals by month, check against the savings, update the fund */
+function uapView() {
+  const u = view.uap; if (!u) return null;
+  const months = uapMonths(u.st), rec = uapReconcile(db, months);
+  return { u, months, rec };
+}
+const uapDiff = d => ({ v: d === 0 ? `<span class="muted">✓</span>` : nn(d), c: "n diff " + (d === 0 ? "" : "bad"), t: d === 0 ? "Matches" : "Difference" });
+function uapSection() {
+  const v = uapView();
+  const head = `<h2>UAP statement – upload the PDF</h2>
+  <div class="card" id="uapCard"><p class="small">Upload the fund's statement as a PDF (a text PDF downloaded from UAP, not a scan). KAM adds up the deposits, interest and withdrawals <b>by month</b>, checks the deposits against the savings recorded for the members, and can then fill in the fund statements – so the interest to be shared is the fund's own figure. Nothing is saved until you press <b>Update fund statements</b>. The PDF itself is not kept.</p>
+  <div class="row noprint"><label class="btn primary" for="uapFile" title="Choose the UAP statement PDF">Upload UAP statement (PDF)</label><input type="file" id="uapFile" accept=".pdf,application/pdf" style="display:none">${v ? `<button id="uapClear" title="Remove the uploaded statement from the screen">Clear</button>` : ""}</div>
+  <div id="uapMsg" class="small muted"></div>`;
+  if (!v) return head + `</div>`;
+  const { u, rec } = v, tot = k => rec.reduce((s, m) => s + (m[k] || 0), 0);
+  const lines = u.st.rows.length, warn = u.st.warnings.map(w => `<div class="banner warn">${esc(w)}</div>`).join("");
+  const rows = rec.map(m => {
+    const same = !m.fund || (m.fund.deposits === Math.round(m.deposits) && m.fund.withdrawals === Math.round(m.withdrawals) && m.fund.interest === Math.round(m.interest));
+    return tr([`<span style="white-space:nowrap">${esc(m.month)}</span>${m.fund ? "" : ` <span class="pill" title="No fund statement for this month yet">new</span>`}`, N(m.deposits), N(m.recordedSavings), uapDiff(m.depositDiff), N(m.interest), m.interestInKam === null ? { v: "–", c: "n muted" } : N(m.interestInKam), N(m.withdrawals), N(m.recordedWithdrawals), uapDiff(m.withdrawalDiff),
+      { v: m.closing === null ? "–" : nn(m.closing), c: "n" }, m.check === null ? "" : { v: m.check === 0 ? `<span title="Opening + deposits + interest − withdrawals = closing balance">✓</span>` : `<span class="bad" title="The lines read do not add up to the balance on the statement by ${nn(m.check)} – check the lines below">⚠ ${nn(m.check)}</span>`, c: "n" },
+      `<label title="Write this month's deposits, interest and withdrawals into the fund statement"><input type="checkbox" data-uapm="${esc(m.month)}" ${u.ticked.has(m.month) ? "checked" : ""}> update${same ? ` <span class="muted small">(same)</span>` : ""}</label>`]);
+  });
+  const totals = tr(["Total", N(tot("deposits")), N(tot("recordedSavings")), uapDiff(tot("depositDiff")), N(tot("interest")), N(rec.reduce((s, m) => s + (m.interestInKam || 0), 0)), N(tot("withdrawals")), N(tot("recordedWithdrawals")), uapDiff(tot("withdrawalDiff")), "", "", ""], "tot");
+  const detail = rec.map(m => {
+    const kinds = Object.entries(UAP_KINDS).map(([k, l]) => ({ k, l }));
+    const lineRows = m.rows.map(r => { const i = u.st.rows.indexOf(r); return tr([esc(r.date), esc(r.desc) || `<span class="muted">(no description)</span>`, N(r.amount), r.credit ? "in" : "out", `<select data-uapkind="${i}" title="What this line is">${kinds.map(o => `<option value="${o.k}" ${o.k === r.kind ? "selected" : ""}>${o.l}</option>`).join("")}</select>`]); });
+    const side = (title, list, f) => list.length ? `<p class="small"><b>${title}</b>: ${list.map(f).join(" · ")}</p>` : "";
+    return `<details data-uapd="${esc(m.month)}" ${view.uapOpen && view.uapOpen.has(m.month) ? "open" : ""}><summary>${esc(m.month)} – the ${m.rows.length} line${m.rows.length === 1 ? "" : "s"} read and the deposit check${m.depositDiff ? ` <span class="pill bad">difference ${nn(m.depositDiff)}</span>` : ` <span class="pill">matches</span>`}</summary>
+      ${tbl(["Date", "Description", ["Amount", "n"], "", "Counted as"], lineRows)}
+      ${side("Deposits on the statement with no savings payment of the same amount in KAM", m.onlyStatement, r => `${esc(r.date)} ${nn(r.amount)}`)}
+      ${side("Savings recorded in KAM with no deposit of the same amount on the statement", m.onlyKam, t => `${esc(t.date)} ${esc(mName(t.member))} ${nn(t.amount)}`)}
+      <p class="muted small">A single deposit that covers several members will show on both sides – compare the totals above.</p></details>`;
+  }).join("");
+  return head + `${warn}<p class="small"><b>${esc(u.name)}</b> – ${lines} line${lines === 1 ? "" : "s"} read${u.st.opening !== null ? `, opening balance ${money(u.st.opening)}` : ""}${u.st.closing !== null ? `, closing balance ${money(u.st.closing)}` : ""}.</p>
+  ${tbl(["Month", ["Deposits (statement)", "n"], ["Savings recorded", "n"], ["Difference", "n"], ["Interest (statement)", "n"], ["Interest in KAM", "n"], ["Withdrawals (statement)", "n"], ["Withdrawals recorded", "n"], ["Difference", "n"], ["Balance at month end", "n"], ["Adds up", "n"], ""], [...rows, totals], "uapTable")}
+  <p class="muted small">Difference = statement − what KAM holds. Open a month below to see its lines, correct what a line is counted as, and see which payments are only on one side. <b>Interest in KAM</b> is what the fund statements hold now; updating makes it the statement's figure, and it is then shared among the members by their balances.</p>
+  <div class="row noprint"><button class="primary" id="uapApply" title="Write the ticked months into the fund statements">Update fund statements</button><span class="muted small">${u.ticked.size} month${u.ticked.size === 1 ? "" : "s"} ticked</span></div>
+  ${detail}</div>`;
+}
+async function loadUapFile(file) {
+  const msg = $("uapMsg"); if (msg) msg.textContent = "Reading the statement…";
+  try {
+    const st = await readStatementPdf(new Uint8Array(await file.arrayBuffer())), ms = uapReconcile(db, uapMonths(st));
+    view.uap = { name: file.name, st, ticked: new Set(ms.filter(m => !m.fund || m.fund.deposits !== Math.round(m.deposits) || m.fund.withdrawals !== Math.round(m.withdrawals) || m.fund.interest !== Math.round(m.interest)).map(m => m.month)) };
+    view.uapOpen = new Set(); render();
+  } catch (e) { if (msg) { msg.className = "small bad"; msg.textContent = e.message || String(e); } }
+}
+function bindUap() {
+  if ($("uapFile")) $("uapFile").onchange = e => { const f = e.target.files[0]; if (f) loadUapFile(f); };
+  if ($("uapClear")) $("uapClear").onclick = () => { view.uap = null; render(); };
+  document.querySelectorAll("[data-uapm]").forEach(el => el.onchange = () => { el.checked ? view.uap.ticked.add(el.dataset.uapm) : view.uap.ticked.delete(el.dataset.uapm); render(); });
+  document.querySelectorAll("[data-uapd]").forEach(el => {
+    const mark = open => { view.uapOpen = view.uapOpen || new Set(); open ? view.uapOpen.add(el.dataset.uapd) : view.uapOpen.delete(el.dataset.uapd); };
+    el.ontoggle = () => mark(el.open);                                   /* the click flips it just after this runs, so also note it at click time */
+    const s = el.querySelector("summary"); if (s) s.addEventListener("click", () => mark(!el.open));
+  });
+  document.querySelectorAll("[data-uapkind]").forEach(el => el.onchange = () => { view.uap.st.rows[Number(el.dataset.uapkind)].kind = el.value; render(); });
+  if ($("uapApply")) $("uapApply").onclick = () => guarded(async () => {
+    const { rec } = uapView(), todo = rec.filter(m => view.uap.ticked.has(m.month));
+    if (!todo.length) { status("Tick the months to update first.", "warn"); return; }
+    let made = 0, changed = 0, skipped = 0;
+    for (const m of todo) {
+      if (!okToChangeClosed(m.month)) { skipped++; continue; }
+      const props = { deposits: Math.round(m.deposits), withdrawals: Math.round(m.withdrawals), interest: Math.round(m.interest), source: `UAP statement ${view.uap.name}` };
+      if (m.fund) { await saveNote(m.fund.note, props); changed++; } else { await createNote("fund", { month: m.month, ...props }); made++; }
+    }
+    refreshDb(); view.uapOpen = view.uapOpen || new Set(); render();
+    status(`Fund statements updated: ${made} new, ${changed} changed${skipped ? `, ${skipped} left alone (closed month)` : ""}. The interest is now shared among the members by their balances.`);
+  });
+}
+
 /* ---------------------------------------------------------------- test mode (as in Horizons): after an update, try what's new step by step */
 const testKey = (v, i) => `kam-test-${v}-${i}`;
 const lsGet = k => { try { return localStorage.getItem(k) || ""; } catch { return ""; } };
@@ -345,7 +416,8 @@ const HELP = {
     { q: "Correct or delete a payment", a: "Open Payments at the bottom of the page and press Edit on the payment. A closed month asks first.", show: "#rcPayments" },
     { q: "Close a month", a: "Once a month's payments and fund statement are checked, close it. Later changes ask first and are flagged in History.", show: "#closeMonth" } ] },
   interest: { title: "Fund & interest", about: "The fund month by month and how its interest is shared among the members.", items: [
-    { q: "Enter the fund statement", a: "+ Fund statement each month: deposits, withdrawals and interest from the statement.", show: "[data-new='fund']" },
+    { q: "Upload the UAP statement (PDF)", a: "Upload UAP statement (PDF) adds up the deposits, interest and withdrawals by month, checks the deposits against the members' savings and shows every difference. Untick any month you don't want, then Update fund statements – the interest is then shared among the members. The PDF is not kept.", show: "#uapCard" },
+    { q: "Enter the fund statement", a: "+ Fund statement each month: deposits, withdrawals and interest from the statement – or let the PDF upload above fill it in.", show: "[data-new='fund']" },
     { q: "Correct a fund statement", a: "Press Edit at the end of its row.", show: "[data-edit]" },
     { q: "Why is a member's interest different from the workbook?", a: "The workbook's formulas credited more than the fund earned. The app shares exactly what the fund earned, by balance at the start of each month." } ] },
   loans: { title: "Loans", about: "Loans, repayments, interest on the declining balance, and the printable loan application.", items: [

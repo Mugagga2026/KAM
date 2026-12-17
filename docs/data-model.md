@@ -27,7 +27,7 @@ KAM-data/
 | member | code, title (name), short_name (charts and pills; 1.4), status (active / paused / left / prospective), joined, role, country, city, timezone (e.g. Africa/Kampala), email, phone, monthly_target, annual_target, workbook_interest_YYYY | workbook_interest_YYYY keeps the interest the workbook showed, for comparison |
 | transaction | date, member (link), kind, amount, loan (link), project (link), reference, source | kind: savings, withdrawal, membership, welfare, penalty, loan_interest, loan_repayment, investment_return, other_income, expense. One note per payment |
 | loan | code, member, guarantor, applied, approved, paid_out, amount, rate (0.05), months (4), purpose, status | Repayments and interest are transactions linked to the loan |
-| fund | month, deposits, withdrawals, interest, source, opening (true for the balance brought forward) | One per month, from the fund statement |
+| fund | month, deposits, withdrawals, interest, source, opening (true for the balance brought forward) | One per month, from the fund statement – typed in, or filled in by Fund & interest › Upload UAP statement (1.11; source = "UAP statement <file name>") |
 | objective | code (OB001…), title, measure | |
 | project | code (P…/A…), title, objective (link), committee, cost, progress (0–100), start, end, comment | |
 | task | title, project, phase, owner, progress, start, end, order | The project tracker |

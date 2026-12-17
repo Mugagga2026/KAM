@@ -1,5 +1,17 @@
 # What's new
 
+### KAM 1.11 – upload the UAP statement · 2026-12-17
+
+- **Fund & interest › Upload UAP statement (PDF)**: KAM reads the fund's PDF statement and adds up the **deposits, interest and withdrawals by month**. It checks that the statement adds up to its own balance, and compares each month's deposits with the **savings recorded for the members** – any difference is shown, with the payments that are only on one side.
+- Press **Update fund statements** to write the ticked months into the fund statements. The month's **interest** is then the fund's own figure, and it is shared among the members by their balances as before. Nothing is saved until you press that button, and the PDF itself is not kept.
+- Each line is counted as a deposit, interest or withdrawal from its words; open a month to correct any line before saving.
+- Works with text PDFs downloaded from UAP, not scans or password-protected files. If a statement's layout is not understood, KAM says so and nothing is changed.
+
+**Try:**
+- [ ] Open Fund & interest – the UAP statement card sits above the fund month by month <!-- show: #uapCard; tab: interest -->
+- [ ] On the card find Upload UAP statement (PDF) – only press it when you have a statement to check; it saves nothing until Update fund statements <!-- show: #uapCard; tab: interest -->
+- [ ] About › What's new lists KAM 1.11 with these steps <!-- show: #whatsNew; tab: about -->
+
 ### KAM 1.10 – update the app from the app, and a web link · 2026-12-17
 
 - **Settings › Update KAM**: press *Check for a new version*. KAM asks GitHub (only when you press the button) and, if there is a newer version, offers *Choose my KAM file and update*: pick the file you open KAM from, confirm the browser's question, and the new version is saved over it. It refuses any file that is not a KAM app file. Your data folder is not touched, and nothing from it is sent anywhere – KAM only downloads the new app file.

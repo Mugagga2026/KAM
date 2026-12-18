@@ -2,7 +2,7 @@
 
 const $ = id => document.getElementById(id);
 let db = null, alloc = null;
-const view = { tab: "home", year: 0, month: 0, member: "", loan: "", receiptsKind: "all", roundMonth: "", ganttStart: "", divYear: 0, divPool: "", sel: [], rcOpen: null, histQ: "", histMonth: "" };
+const view = { tab: "home", year: 0, month: 0, member: "", loan: "", receiptsKind: "all", roundMonth: "", ganttStart: "", divYear: 0, divPool: "", sel: [], rcOpen: null, histQ: "", histMonth: "", reveal: new Set(), revealAll: new Set() };
 const cur = () => (db && db.settings.currency) || "UGX";
 /* Settings › How amounts are shown (1.4): numbers only (default), UGX, USh or 1,300,000/= */
 const AMOUNT_MODES = [["numbers", "Numbers only – 1,300,000"], ["code", "With the currency code – UGX 1,300,000"], ["USh", "With USh – USh 1,300,000"], ["slash", "The Ugandan way – 1,300,000/="]];
@@ -149,13 +149,21 @@ function pageHome() {
   <p class="muted small">Target to date = monthly target × ${view.month} month${view.month > 1 ? "s" : ""}. Consistency counts the months with a savings payment, January–${MONTHS_LONG[view.month - 1]}.</p>
   ${memberTable(rows)}`;
 }
+/* actual figures are hidden until View is pressed (1.12): per row, or for a whole table with "Show all" */
+const isHidden = (sec, code) => !(view.revealAll.has(sec) || view.reveal.has(`${sec}:${code}`));
+const MASK = `<span class="muted" title="Hidden – press View on this row">••••••</span>`;
+const hv = (sec, code, cell) => isHidden(sec, code) ? { v: MASK, c: "n" } : cell;
+const hvTot = (sec, cell) => view.revealAll.has(sec) ? cell : { v: MASK, c: "n" };
+const viewBtn = (sec, code) => `<button class="lnk noprint" data-reveal="${sec}:${code}" title="${isHidden(sec, code) ? "Show this member's actual figures" : "Hide this member's actual figures again"}">${isHidden(sec, code) ? "View" : "Hide"}</button>`;
+const revealAllBtn = sec => `<div class="row noprint"><button data-reveal-all="${sec}" id="revealAll_${sec}" title="${view.revealAll.has(sec) ? "Hide every actual figure in this table again" : "Show every actual figure in this table"}">${view.revealAll.has(sec) ? "Hide all actuals" : "Show all actuals"}</button><span class="muted small">Actual figures are hidden until you press View on a row.</span></div>`;
 const kp = (label, v, t) => `<div class="kpi" title="${esc(t)}"><span>${esc(label)}</span><b>${v}</b></div>`;
 function memberTable(rows) {
   const tot = k => rows.reduce((s, r) => s + r[k], 0);
-  return tbl(["Member", ["Registration", "n"], [`${view.year} savings`, "n"], ["Total savings", "n"], ["Loan", "n"], ["Monthly target", "n"], ["Target to date", "n"], ["Annual target", "n"], ["Gap", "n"], "Consistency", "Gap insight", ["Months paid", "n"], "Momentum", "Risk flag", ...MONTHS.map(m => [m, "n"])],
-    [...rows.map(r => tr([memberCell(r.code), N(r.registration), N(r.yearSavings), N(r.totalSavings), N(r.loan), N(r.monthlyTarget), N(r.currentTarget), N(r.annualTarget),
-      { v: nn(r.gap), c: "n " + (r.gap > 0 ? "bad" : "ok") }, pillFor(r.consistency), esc(r.insight), N(r.paidMonths), pillFor(r.momentum), pillFor(r.risk), ...r.monthly.map(v => N(v))])),
-    tr(["Total", N(tot("registration")), N(tot("yearSavings")), N(tot("totalSavings")), N(tot("loan")), "", N(tot("currentTarget")), N(tot("annualTarget")), N(tot("gap")), "", "", "", "", "", ...MONTHS.map((_, i) => N(rows.reduce((s, r) => s + r.monthly[i], 0)))], "tot")]);
+  const S = "home";
+  return revealAllBtn(S) + tbl(["Member", ["Registration", "n"], [`${view.year} savings`, "n"], ["Total savings", "n"], ["Loan", "n"], ["Monthly target", "n"], ["Target to date", "n"], ["Annual target", "n"], ["Gap", "n"], "Consistency", "Gap insight", ["Months paid", "n"], "Momentum", "Risk flag", ...MONTHS.map(m => [m, "n"]), ""],
+    [...rows.map(r => tr([memberCell(r.code), hv(S, r.code, N(r.registration)), hv(S, r.code, N(r.yearSavings)), hv(S, r.code, N(r.totalSavings)), hv(S, r.code, N(r.loan)), N(r.monthlyTarget), N(r.currentTarget), N(r.annualTarget),
+      hv(S, r.code, { v: nn(r.gap), c: "n " + (r.gap > 0 ? "bad" : "ok") }), pillFor(r.consistency), esc(r.insight), hv(S, r.code, N(r.paidMonths)), pillFor(r.momentum), pillFor(r.risk), ...r.monthly.map(v => hv(S, r.code, N(v))), viewBtn(S, r.code)])),
+    tr(["Total", hvTot(S, N(tot("registration"))), hvTot(S, N(tot("yearSavings"))), hvTot(S, N(tot("totalSavings"))), hvTot(S, N(tot("loan"))), "", N(tot("currentTarget")), N(tot("annualTarget")), hvTot(S, N(tot("gap"))), "", "", "", "", "", ...MONTHS.map((_, i) => hvTot(S, N(rows.reduce((s, r) => s + r.monthly[i], 0)))), ""], "tot")]);
 }
 function projectTable(list) {
   return tbl(["Project / activity", "Objective", "Comment", "Committee", ["Cost", "n"], "Progress", "Start", "End", ""], list.map(p => { const o = db.objectives.find(x => x.code === linkName(p.objective));
@@ -190,8 +198,8 @@ function pageMembers() {
     <div>${barChart({ width: memW, title: "Monthly savings and targets", labels, tips, bars: [{ name: `${view.year} savings`, values: rows.map(r => r.yearSavings) }], lines: [{ name: "Target to date", values: rows.map(r => r.currentTarget) }, { name: "Annual target", values: rows.map(r => r.annualTarget) }], rotate: true })}</div>
   </div>
   <h2>Statements ${view.year} (STT)</h2>
-  ${tbl(["Member", ["Accumulated savings", "n"], ["Membership", "n"], ["Loan interest received", "n"], ["Loan repayment", "n"], [`Borrowing ${view.year}`, "n"], [`Loan paid ${view.year}`, "n"], ["Loan outstanding", "n"]],
-    list.map(m => { const st = statement(db, alloc, m.code, view.year); return tr([memberCell(m.code), N(st.savings), N(st.membership), N(st.loanInterest), N(st.loanRepayment), N(st.borrowingYear), N(st.repaidYear), N(st.outstanding)]); }))}
+  ${revealAllBtn("stt")}${tbl(["Member", ["Accumulated savings", "n"], ["Membership", "n"], ["Loan interest received", "n"], ["Loan repayment", "n"], [`Borrowing ${view.year}`, "n"], [`Loan paid ${view.year}`, "n"], ["Loan outstanding", "n"], ""],
+    list.map(m => { const st = statement(db, alloc, m.code, view.year); return tr([memberCell(m.code), ...[st.savings, st.membership, st.loanInterest, st.loanRepayment, st.borrowingYear, st.repaidYear, st.outstanding].map(v => hv("stt", m.code, N(v))), viewBtn("stt", m.code)]); }))}
   <p class="muted small">Accumulated savings at the end of ${view.year}; membership, loan interest and repayment are all-time totals, as in the workbook.</p>
   <h2>Contacts and time zones</h2>
   ${tbl(["Member", "Status", "Role", "Country", "City", "Time zone", "Local time now", "Email", "Phone", ""], (sel.length ? list : db.members).map(m => tr([memberCell(m.code), esc(m.status), esc(m.role), esc(m.country), esc(m.city), esc(m.timezone), localTime(m.timezone),
@@ -467,16 +475,28 @@ function statementParts(m) {
   const mailHref = !m.email ? "" : acct ? `https://mail.google.com/mail/?view=cm&fs=1&authuser=${enc(acct)}&to=${enc(m.email)}&su=${enc(subject)}&body=${enc(text)}` : `mailto:${enc(m.email)}?subject=${enc(subject)}&body=${enc(text)}`;
   return { f, subject, text, wa, mailHref, waHref: phone ? `https://wa.me/${phone}?text=${enc(wa)}` : "", gmail: !!acct };
 }
-const STMT_TICK = `onclick="if(!this.dataset.done){this.dataset.done=1;this.textContent+=' ✓'}"`;   /* a tick after a button was pressed (this visit only) */
+/* every time Email or WhatsApp is pressed for a member, a record is kept (1.12): who, by which channel, for which month */
+const stmtLogs = () => db.updates.filter(u => u.kind === "statement");
+const stmtDone = (code, ch) => stmtLogs().find(u => u.member === code && u.channel === ch && u.month === repMonthKey());
+const stmtAttr = (m, ch) => `data-stmtlog="${esc(m.code)}" data-ch="${ch}"`;
+const stmtTick = (m, ch) => { const d = stmtDone(m.code, ch); return d ? ` <span class="ok" title="Opened for sending on ${esc(d.date)}">✓ ${esc(String(d.date).slice(5))}</span>` : ""; };
+function stmtHistory() {
+  const logs = stmtLogs().slice().sort((a, b) => String(b.modified || b.date).localeCompare(String(a.modified || a.date))), m0 = view.stmtHist || "";
+  const months = [...new Set(logs.map(u => u.month))].sort().reverse(), shown = m0 ? logs.filter(u => u.month === m0) : logs;
+  return `<h2 id="stmtHistory">Statement history</h2>
+  <p class="muted small">A record is kept each time Email or WhatsApp is pressed for a member: who, how, and for which month. KAM can only see that the message was opened for sending – press Send there to send it.</p>
+  ${logs.length ? `<div class="row noprint"><label class="small">Month <select id="stmtHistMonth"><option value="">All months</option>${months.map(x => `<option value="${esc(x)}" ${x === m0 ? "selected" : ""}>${esc(x)}</option>`).join("")}</select></label></div>
+  ${tbl(["Date", "Member", "Sent by", "Statement for"], shown.map(u => tr([esc(u.date), memberCell(u.member), esc(u.channel), esc(u.month)])))}` : `<p class="muted">Nothing yet – the first Email or WhatsApp you press will appear here.</p>`}`;
+}
 function statementsSection() {
   const list = activeMembers(db), parts = list.map(m => [m, statementParts(m)]), month = `${MONTHS_LONG[view.month - 1]} ${view.year}`, acct = String(db.settings.mail_account || "").trim();
   const noMail = list.filter(m => !m.email), noPhone = list.filter(m => !String(m.phone || "").replace(/[^\d]/g, ""));
   return `<h2 id="stmts">Personal statements – ${month}</h2>
   <p class="muted small">One message per member with their own figures: balance brought forward, saved this year, total saved, interest and fund value. Press <b>Email</b> or <b>WhatsApp</b> – the message opens ready to send – and press Send there. KAM sends nothing itself.</p>
   <div class="banner ${acct ? "ok" : "warn"} small">${acct ? `Emails open in Gmail as <b>${esc(acct)}</b>. Be signed in to that account in this browser.` : `No Gmail account is set, so emails open in your usual mail program. To use the KAM Gmail account, enter it under Settings › Gmail account for statements.`}</div>
-  ${tbl(["Member", ["Total saved", "n"], ["Fund value", "n"], "Email", "WhatsApp"], parts.map(([m, p]) => tr([`${esc(m.name)} ${codePill(m.code)}`, N(p.f.totalSaved), N(p.f.fundValue),
-    p.mailHref ? `<a class="btn noprint" href="${p.mailHref}" ${p.gmail ? 'target="_blank" rel="noopener"' : ""} ${STMT_TICK} title="Open the statement for ${esc(m.name)} in ${p.gmail ? "Gmail" : "your mail program"}">Email</a>` : `<span class="muted">no email</span>`,
-    p.waHref ? `<a class="btn noprint" href="${p.waHref}" target="_blank" rel="noopener" ${STMT_TICK} title="Open WhatsApp with the statement for ${esc(m.name)}">WhatsApp</a>` : `<span class="muted">no phone</span>`])))}
+  ${revealAllBtn("stl")}${tbl(["Member", ["Total saved", "n"], ["Fund value", "n"], "", "Email", "WhatsApp"], parts.map(([m, p]) => tr([`${esc(m.name)} ${codePill(m.code)}`, hv("stl", m.code, N(p.f.totalSaved)), hv("stl", m.code, N(p.f.fundValue)), viewBtn("stl", m.code),
+    p.mailHref ? `<a class="btn noprint" href="${p.mailHref}" ${p.gmail ? 'target="_blank" rel="noopener"' : ""} ${stmtAttr(m, "Email")} title="Open the statement for ${esc(m.name)} in ${p.gmail ? "Gmail" : "your mail program"}">Email</a>${stmtTick(m, "Email")}` : `<span class="muted">no email</span>`,
+    p.waHref ? `<a class="btn noprint" href="${p.waHref}" target="_blank" rel="noopener" ${stmtAttr(m, "WhatsApp")} title="Open WhatsApp with the statement for ${esc(m.name)}">WhatsApp</a>${stmtTick(m, "WhatsApp")}` : `<span class="muted">no phone</span>`])))}
   ${noMail.length || noPhone.length ? `<p class="muted small">${noMail.length ? `No email address: ${noMail.map(m => esc(m.name)).join(", ")}. ` : ""}${noPhone.length ? `No phone number (with country code, e.g. +256…): ${noPhone.map(m => esc(m.name)).join(", ")}. ` : ""}Add them under Members.</p>` : ""}
   <div class="row noprint"><button id="stmtSent" title="Save a record that the personal statements were sent">Mark statements as sent</button></div>`;
 }
@@ -494,7 +514,8 @@ function pageUpdates() {
   <div class="card"><div class="muted small">Subject: ${esc(u.subject)}</div><hr>${u.html}</div>
   <h3>WhatsApp version</h3><pre class="card" style="white-space:pre-wrap">${esc(u.wa)}</pre>
   ${statementsSection()}
-  ${db.updates.length ? `<h2>Sent</h2>${tbl(["Date", "Subject", ["Recipients", "n"]], db.updates.map(x => tr([esc(x.date), esc(x.title), N(asList(x.recipients).length)])))}` : ""}`;
+  ${stmtHistory()}
+  ${db.updates.filter(x => x.kind !== "statement").length ? `<h2>Sent</h2>${tbl(["Date", "Subject", ["Recipients", "n"]], db.updates.filter(x => x.kind !== "statement").map(x => tr([esc(x.date), esc(x.title), N(asList(x.recipients).length)])))}` : ""}`;
 }
 
 /* ---------------------------------------------------------------- About */

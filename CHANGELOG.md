@@ -1,5 +1,16 @@
 # What's new
 
+### KAM 1.12 – statement history, and actual figures hidden until you press View · 2026-12-18
+
+- **Updates › Statement history**: every time you press Email or WhatsApp on a member's personal statement, KAM records who it was for, how (Email or WhatsApp) and for which month. The member's button shows a tick with the date, and the history can be filtered by month. KAM can only see that the message was opened – press Send in Gmail or WhatsApp to send it.
+- **Actual figures are hidden** (shown as ••••••) on **Home › Members against target**, **Members › Statements** and the personal statements table on Updates. Press **View** at the end of a row to show that member's figures, **Hide** to cover them again, or **Show all actuals** for the whole table. Targets stay visible. Everything is hidden again the next time you open KAM.
+- This hides figures from a casual look over your shoulder. It is not encryption: the data folder itself is unchanged, and the charts and a single member's own page still show figures.
+
+**Try:**
+- [ ] On Home find Members against target – the actual figures show ••••••; press View on one row, then Hide <!-- show: #revealAll_home; tab: home -->
+- [ ] On Updates find Statement history under the personal statements <!-- show: #stmtHistory; tab: updates -->
+- [ ] About › What's new lists KAM 1.12 with these steps <!-- show: #whatsNew; tab: about -->
+
 ### KAM 1.11 – upload the UAP statement · 2026-12-17
 
 - **Fund & interest › Upload UAP statement (PDF)**: KAM reads the fund's PDF statement and adds up the **deposits, interest and withdrawals by month**. It checks that the statement adds up to its own balance, and compares each month's deposits with the **savings recorded for the members** – any difference is shown, with the payments that are only on one side.

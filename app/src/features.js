@@ -299,6 +299,16 @@ async function loadUapFile(file) {
     view.uapOpen = new Set(); render();
   } catch (e) { if (msg) { msg.className = "small bad"; msg.textContent = e.message || String(e); } }
 }
+function bindReveal() {
+  document.querySelectorAll("[data-reveal]").forEach(el => el.onclick = () => { const k = el.dataset.reveal; view.reveal.has(k) ? view.reveal.delete(k) : view.reveal.add(k); render(); });
+  document.querySelectorAll("[data-reveal-all]").forEach(el => el.onclick = () => { const s = el.dataset.revealAll; if (view.revealAll.has(s)) { view.revealAll.delete(s); for (const k of [...view.reveal]) if (k.startsWith(s + ":")) view.reveal.delete(k); } else view.revealAll.add(s); render(); });
+  if ($("stmtHistMonth")) $("stmtHistMonth").onchange = e => { view.stmtHist = e.target.value; render(); };
+  document.querySelectorAll("[data-stmtlog]").forEach(el => el.addEventListener("click", () => guarded(async () => {
+    const m = memberByCode(el.dataset.stmtlog), ch = el.dataset.ch, mk = repMonthKey(); if (!m) return;
+    await createNote("update", { date: todayISO(), title: `Statement – ${ch} – ${m.name} (${m.code}) – ${MONTHS_LONG[view.month - 1]} ${view.year}`, kind: "statement", member: m.code, channel: ch, month: mk }, `The ${MONTHS_LONG[view.month - 1]} ${view.year} statement for ${m.name} (${m.code}) was opened for sending by ${ch}.`);
+    refreshDb(); render();
+  })));
+}
 function bindUap() {
   if ($("uapFile")) $("uapFile").onchange = e => { const f = e.target.files[0]; if (f) loadUapFile(f); };
   if ($("uapClear")) $("uapClear").onclick = () => { view.uap = null; render(); };
@@ -407,6 +417,7 @@ const HELP = {
     { q: "See one member's statement", a: "Click their pill. All members brings everyone back.", show: "#mpills" },
     { q: "Compare members", a: "Click more than one pill – their key figures sit side by side, and the charts and tables show only them.", show: "#mpills" },
     { q: "Add a member or change details", a: "+ New member, or Edit in the contacts table. The short name is what the charts and pills show.", show: "[data-new='member']" },
+    { q: "See the actual figures", a: "Actual figures in the Statements table show •••••• until you press View on a member's row (Hide covers them again). Show all actuals does the whole table. Targets stay visible.", show: "#revealAll_stt" },
     { q: "Give a member a statement as PDF", a: "Select the member, then Save as PDF and choose Save as PDF in the print window." } ] },
   receipts: { title: "Receipts", about: "Every payment by member and month – the old Receipts sheet, added up from the payments recorded.", items: [
     { q: "Record a payment", a: "+ Payment: member, date, kind and amount. Afterwards you can send the member a receipt.", show: "[data-pay]" },
@@ -438,6 +449,7 @@ const HELP = {
   updates: { title: "Updates", about: "The monthly update to the members by email and WhatsApp, and each member's own statement.", items: [
     { q: "Send the monthly update", a: "Copy the update, open the email (everyone in BCC), paste, send. Then post the short version on WhatsApp and Mark as sent.", show: "#copyMail" },
     { q: "Send each member their own statement", a: "Under Personal statements, press Email (opens Gmail or your mail program) or WhatsApp for each member and press Send there. Each statement shows only that member's own figures. Then Mark statements as sent.", show: "#stmts" },
+    { q: "See who was sent a statement", a: "Statement history lists each time Email or WhatsApp was pressed: the member, how, and for which month. Filter it by month. KAM only sees that the message was opened – press Send there.", show: "#stmtHistory" },
     { q: "Send the update as a PDF", a: "Save as PDF, choose Save as PDF in the print window, and attach the file to the email.", show: "#pdfUpdate" } ] },
   yearend: { title: "Year-end", about: "The dividend calculation and share-out list, and the cash count.", items: [
     { q: "Share out at year-end", a: "Choose the year and the amount to share; each member gets a share by their savings. Print it for signing and save it as the year's record.", show: "#divYear" },

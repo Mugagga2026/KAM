@@ -36,7 +36,7 @@ KAM-data/
 | funding | title, approved, amount | Expenses are transactions of kind expense |
 | year | year, pool, decided, basis, dividends (list) | The year-end record |
 | cashcount | date, n50000, n20000, … (number of notes) | |
-| update | date, title, month, recipients (list) | Body: the text sent |
+| update | date, title, month, recipients (list); statement records (1.12) also kind: statement, member, channel (Email / WhatsApp) | Body: the text sent. One kind: statement note each time Email or WhatsApp is pressed on a personal statement 
 | history | month, title | One per month in `history/<year>/`; the body holds one line per change: when · who · what happened · the note's path. Written by the app after every save (1.4) |
 | close | month, closed, by | One per closed month in `closed months/` (1.4) |
 | devnote | date, title, kind, page, status (new/sent/done), sent | AppDev comments; the body is the comment |

@@ -3,13 +3,14 @@
 
 /* ---------------------------------------------------------------- one-click data folder updates (as in Horizons: never changes existing notes,
    only adds what a new version needs – missing settings and folders) */
-const STRUCTURE_VERSION = 3;
+const STRUCTURE_VERSION = 4;
 const STRUCTURE = [
   { v: 2, what: "Amounts shown as plain numbers (Settings › How amounts are shown)", settings: { amount_display: "numbers" } },
   { v: 2, what: "A History folder that logs every change", folder: "history" },
   { v: 2, what: "An archive folder: deleted notes go there and can be restored", folder: "archive/deleted" },
   { v: 2, what: "A folder for closed months", folder: "closed months" },
   { v: 3, what: "A setting for the Gmail account that sends the personal statements (Settings › Gmail account for statements)", settings: { mail_account: "" } },
+  { v: 4, what: "A folder for the milestones of plans and projects", folder: "milestones" },
 ];
 const structureVersion = () => num(db && db.settings.structure_version) || 1;
 function structureBanner() {
@@ -299,6 +300,16 @@ async function loadUapFile(file) {
     view.uapOpen = new Set(); render();
   } catch (e) { if (msg) { msg.className = "small bad"; msg.textContent = e.message || String(e); } }
 }
+function bindWork() {
+  document.querySelectorAll("[data-addto]").forEach(el => el.onclick = () => {
+    const type = el.dataset.addto, kind = el.dataset.kind, ref = el.dataset.ref, y = view.year, pre = type === "milestone" ? { due: todayISO() } : { progress: 0, status: "todo", start: todayISO(), order: db.tasks.length + 1 };
+    if (ref) pre[kind] = `[[${ref}]]`; openEditor(type, null, pre);
+  });
+  document.querySelectorAll("[data-mdone]").forEach(el => el.onclick = () => guarded(async () => { const n = findNote(el.dataset.mdone); if (!n) return; await saveNote(n, { done: n.props.done ? REMOVE : todayISO() }); refreshDb(); render(); status(n.props.done ? "Milestone reopened." : "Milestone marked done."); }));
+  document.querySelectorAll("[data-tdone]").forEach(el => el.onclick = () => guarded(async () => { const n = findNote(el.dataset.tdone); if (!n) return; const done = taskDone({ status: n.props.status, progress: n.props.progress });
+    await saveNote(n, done ? { status: "doing", progress: Math.min(num(n.props.progress), 90) } : { status: "done", progress: 100 }); refreshDb(); render(); status(done ? "Action item reopened." : "Action item marked done."); }));
+  document.querySelectorAll("[data-wstatus]").forEach(el => el.onchange = () => guarded(async () => { const n = findNote(el.dataset.wstatus); if (!n) return; await saveNote(n, { status: el.value }); refreshDb(); render(); status("Status changed."); }));
+}
 function bindReveal() {
   document.querySelectorAll("[data-reveal]").forEach(el => el.onclick = () => { const k = el.dataset.reveal; view.reveal.has(k) ? view.reveal.delete(k) : view.reveal.add(k); render(); });
   document.querySelectorAll("[data-reveal-all]").forEach(el => el.onclick = () => { const s = el.dataset.revealAll; if (view.revealAll.has(s)) { view.revealAll.delete(s); for (const k of [...view.reveal]) if (k.startsWith(s + ":")) view.reveal.delete(k); } else view.revealAll.add(s); render(); });
@@ -439,13 +450,17 @@ const HELP = {
   expenses: { title: "Expenses", about: "Approved funding sources and the expenses paid from them, with the running balance.", items: [
     { q: "Record an expense", a: "+ Expense – link it to the project or activity.", show: "[data-paykind='expense']" },
     { q: "Correct an expense or a funding source", a: "Press Edit at the end of its row.", show: "[data-edit]" } ] },
-  projects: { title: "Projects", about: "Objectives, projects and activities, and the project tracker timeline.", items: [
-    { q: "Add a project", a: "+ Project – give it a code, an objective and dates.", show: "[data-new='project']" },
-    { q: "Plan the work", a: "+ Task adds a line to the tracker timeline.", show: "[data-new='task']" } ] },
+  projects: { title: "Projects", about: "The year's projects and activities, with their owner, milestones and action items, on a year timeline. Independent of Plans; a project can be linked to a plan.", items: [
+    { q: "Add a project", a: "+ Project – a title, an owner, dates and a status. Pick the year in the top bar.", show: "[data-new='project']" },
+    { q: "Break a project into steps", a: "On the project, + Milestone (a date to reach) and + Action item (a job with an owner and due date). Mark done when finished; the project's progress follows.", show: "[data-addto='task']" },
+    { q: "See who is responsible for what", a: "The list under the timeline groups every open milestone and action item by the person responsible. Overdue ones also appear in Follow up on Home.", show: "#responsibilities" },
+    { q: "Change a status quickly", a: "Use the status list on the project's card.", show: "[data-wstatus]" } ] },
   meetings: { title: "Meetings", about: "The standing agenda, the committee and the meeting notes.", items: [
     { q: "Prepare a meeting", a: "+ Meeting creates the note with the standing agenda.", show: "[data-newmeeting]" } ] },
-  plans: { title: "Plans", about: "The SACCO's plans – investment, technology, treasury, welfare and more.", items: [
-    { q: "Write a plan", a: "Edit next to the plan, or + Plan for a new one.", show: "[data-new='plan']" } ] },
+  plans: { title: "Plans", about: "The year's plans – investment, technology, treasury, welfare and more – with an owner, a goal, milestones, action items and a year timeline. Independent of Projects.", items: [
+    { q: "Add a plan for the year", a: "+ Plan: title, year, owner, goal and dates. Pick the year in the top bar to see another year's plans.", show: "[data-new='plan']" },
+    { q: "Follow a plan through", a: "On the plan, + Milestone and + Action item. Each has a person responsible and a due date; Mark done when finished. Progress is worked out from them.", show: "[data-addto='milestone']" },
+    { q: "See who is responsible for what", a: "The list under the timeline shows every open item by the person responsible. Overdue items also appear in Follow up on Home.", show: "#responsibilities" } ] },
   updates: { title: "Updates", about: "The monthly update to the members by email and WhatsApp, and each member's own statement.", items: [
     { q: "Send the monthly update", a: "Copy the update, open the email (everyone in BCC), paste, send. Then post the short version on WhatsApp and Mark as sent.", show: "#copyMail" },
     { q: "Send each member their own statement", a: "Under Personal statements, press Email (opens Gmail or your mail program) or WhatsApp for each member and press Send there. Each statement shows only that member's own figures. Then Mark statements as sent.", show: "#stmts" },

@@ -34,6 +34,17 @@ function followUps() {
   const lastM = addMonths(thisMonth, -1);
   if (now.getDate() >= 10 && db.tx.some(t => t.month === lastM) && !closedMonths().has(lastM)) add("Admin", `${MONTHS_LONG[Number(lastM.slice(5)) - 1]} isn't closed yet – check its payments and fund statement, then close it on Receipts.`, "go:receipts", "info");
   if (!store.demo && backupAge() > 31) add("Admin", db.settings.last_backup ? `The last backup is ${backupAge()} days old – download a new one under Settings.` : "No backup has been made yet – download one under Settings.", "go:settings", "warn");
+  /* plans and projects: follow up what is late (1.13) */
+  const today = todayISO(), who = o => { const c = o ? db.memberCode(o) : ""; return c ? mName(c) : "nobody yet"; };
+  for (const [kind, list, tab] of [["Plan", db.plans, "plans"], ["Project", db.projects, "projects"]]) for (const p of list.filter(p => inYear(p, y) || workOverdue(p, today))) {
+    const { tasks, milestones } = workParts(db, kind.toLowerCase(), p), g = kind + "s";
+    if (workOverdue(p, today)) add(g, `${kind} "${p.title}" is past its end date (${p.end}) and is not done – responsible: ${who(p.owner)}.`, `edit:${p.note.path}`, "bad");
+    for (const m of milestones) if (dueState(m.due, !!m.done, today) === "overdue") add(g, `Milestone "${m.title}" of "${p.title}" was due ${m.due} – responsible: ${who(m.owner)}.`, `edit:${m.note.path}`, "bad");
+    for (const t of tasks) if (dueState(t.end, taskDone(t), today) === "overdue") add(g, `Action item "${t.title}" of "${p.title}" was due ${t.end} – responsible: ${who(t.owner)}.`, `edit:${t.note.path}`, "bad");
+    if (!/^(done|dropped)$/i.test(p.status || "") && inYear(p, y) && !p.owner) add(g, `${kind} "${p.title}" has nobody responsible – give it an owner.`, `edit:${p.note.path}`, "info");
+    if (/^active$/i.test(p.status || "") && !tasks.length && !milestones.length) add(g, `${kind} "${p.title}" is active but has no milestones or action items yet.`, `go:${tab}`, "info");
+  }
+  for (const t of db.tasks.filter(t => !db.projects.some(p => refIs(t.project, p)) && !db.plans.some(p => refIs(t.plan, p)))) if (dueState(t.end, taskDone(t), today) === "overdue") add("Projects", `Action item "${t.title}" was due ${t.end} – responsible: ${who(t.owner)}.`, `edit:${t.note.path}`, "bad");
   if (now.getMonth() === 11) add("Admin", `It's December: do the year-end (Year-end) and download the handover zip (Settings) for the next admin.`, "go:yearend", "info");
   return out;
 }
@@ -81,8 +92,8 @@ const SHEETS = [
   { sheet: "EXP LOAN", tab: "loans", how: "Borrowing, repayment and what is outstanding per member – calculated from the loans and their repayments." },
   { sheet: "Expenses", tab: "expenses", how: "Funding sources and expenses, each linked to a project. Welfare payouts are expenses too." },
   { sheet: "Monthly Meeting", tab: "meetings", how: "The standing agenda and the committee; each meeting is a note with its minutes." },
-  { sheet: "Project Tracker", tab: "projects", how: "Projects with owner, progress, start and end, and a timeline." },
-  { sheet: "Investment Plan, Tech Plan, Sacco Secretary, Treasury Plan, Database Plan, Welfare Plan", tab: "plans", how: "Each plan is a note you can edit; the empty ones are ready to fill in." },
+  { sheet: "Project Tracker", tab: "projects", how: "Projects for the year with an owner, status, milestones, action items and a year timeline; progress comes from the tasks." },
+  { sheet: "Investment Plan, Tech Plan, Sacco Secretary, Treasury Plan, Database Plan, Welfare Plan", tab: "plans", how: "Each plan has a year, an owner, a goal, milestones and action items, and its own timeline; the notes stay as free text." },
   { sheet: "Dividend Cal for EOY 2021 and Requests & Share - Dec2021 (hidden)", tab: "yearend", how: "The dividend calculation and the share-out list." },
   { sheet: "Dividends Calc (hidden)", tab: "yearend", how: "The old 2021 dividends – kept as history; this year's dividends are calculated on Year-end." },
   { sheet: "Sheet3 – cash count (hidden)", tab: "yearend", how: "The cash count by banknote." },
@@ -117,6 +128,8 @@ const TOUR = [
   { ch: "Loans and the fund", tab: "interest", sel: "[data-new='fund']", xl: "The Interest earned row on Receipts", title: "The fund statement", text: "Each month, enter the fund's deposits and interest from its statement. The interest is then shared among the members automatically." },
   { ch: "Loans and the fund", tab: "interest", sel: ".card", xl: "Interest earned per member – now calculated, not typed", title: "How interest is shared", text: "By each member's balance at the start of the month. The shares always add up exactly to what the fund earned." },
   { ch: "Loans and the fund", tab: "loans", sel: "[data-new='loan']", xl: "Loan Application and EXP LOAN", title: "Loans", text: "A loan request, its approval and payout; repayments are payments linked to the loan. Open a loan for its repayment plan and the printable application form." },
+  { ch: "Plans and projects", tab: "plans", sel: "#planGantt", xl: "Investment Plan, Tech Plan, Treasury Plan and the other plan sheets", title: "Plans for the year", text: "Each plan has a year, an owner, a goal, milestones and action items. The timeline shows the year at a glance. Change the year in the top bar." },
+  { ch: "Plans and projects", tab: "projects", sel: "#responsibilities", xl: "Project Tracker", title: "Who is responsible for what", text: "Projects work the same way and are managed separately from plans (link a project to a plan if you like). This list shows every open milestone and action item by the person responsible, so follow-up is easy." },
   { ch: "Reporting and year-end", tab: "home", sel: "#presentBtn", xl: "Showing Group Dashboard at the meeting", title: "▶ Present", text: "At the monthly meeting, play the financial position as slides – arrow keys to move, Esc to stop." },
   { ch: "Reporting and year-end", tab: "updates", sel: "#copyMail", xl: "Copying STT figures into emails and WhatsApp", title: "The monthly update", text: "Copy the update, open the email with every member in BCC, paste – and post the short version in the WhatsApp group. Save as PDF makes a document to attach. Below it, each member gets their own statement by email or WhatsApp." },
   { ch: "Reporting and year-end", tab: "yearend", sel: "#divYear", xl: "The hidden sheets Dividend Cal, Requests & Share and Sheet3 (cash count)", title: "Year-end", text: "The dividend calculation and share-out list, and the cash count." },

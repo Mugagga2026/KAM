@@ -63,3 +63,27 @@ function ganttChart(tasks, { weeks = 8, start } = {}) {
   if (tx > x0 && tx < W) s += `<line x1="${tx}" x2="${tx}" y1="20" y2="${H}" class="today"><title>Today</title></line>`;
   return `<div class="chartscroll">${s}</svg></div>`;
 }
+
+/* a year on one page, month by month (1.13): one row per plan, project or task, bars with progress, milestones as diamonds, today as a red line.
+   rows: [{ label, level (0 = plan or project, 1 = its tasks), start, end, progress, marks: [{ date, done, title }] }] */
+function yearGantt(rows, year) {
+  if (!rows.length) return `<p class="muted">Nothing to show on the timeline for ${year} yet.</p>`;
+  const day = 86400000, y0 = Date.parse(`${year}-01-01T00:00:00`), y1 = Date.parse(`${year + 1}-01-01T00:00:00`), x0 = 250, mw = 72, W = x0 + 12 * mw + 10, rowH = 24, H = 34 + rows.length * rowH;
+  const xOf = d => x0 + Math.max(0, Math.min(1, (Date.parse(d + "T00:00:00") - y0) / (y1 - y0))) * 12 * mw;
+  let s = `<svg class="chart gantt" viewBox="0 0 ${W} ${H}" role="img" aria-label="Timeline ${year}">`;
+  for (let m = 0; m < 12; m++) s += `<text x="${x0 + m * mw + 4}" y="16" class="ax">${MONTHS[m]}</text><line x1="${x0 + m * mw}" x2="${x0 + m * mw}" y1="22" y2="${H}" class="grid"/>`;
+  rows.forEach((r, i) => {
+    const yy = 28 + i * rowH, ind = r.level ? 16 : 0;
+    s += `<text x="${4 + ind}" y="${yy + 15}" class="lab"${r.level ? "" : ' style="font-weight:600"'}>${esc(String(r.label).slice(0, r.level ? 30 : 34))}</text>`;
+    if (r.start || r.end) {
+      const a = r.start || r.end, b = r.end || r.start;
+      if (Number(b.slice(0, 4)) >= year && Number(a.slice(0, 4)) <= year) {
+        const xa = xOf(a < `${year}-01-01` ? `${year}-01-01` : a), xb = Math.max(xa + 4, xOf(b > `${year}-12-31` ? `${year}-12-31` : b) + 1), p = Math.max(0, Math.min(100, num(r.progress)));
+        s += `<rect x="${xa}" y="${yy + 4}" width="${xb - xa}" height="${r.level ? 10 : 14}" rx="3" class="gbar"><title>${esc(r.label)}: ${esc(a)} – ${esc(b)}, ${p}%</title></rect><rect x="${xa}" y="${yy + 4}" width="${(xb - xa) * p / 100}" height="${r.level ? 10 : 14}" rx="3" class="gdone"/>`;
+      }
+    }
+    for (const mk of r.marks || []) if (mk.date && Number(mk.date.slice(0, 4)) === year) { const cx = xOf(mk.date); s += `<polygon points="${cx},${yy + 3} ${cx + 8},${yy + 11} ${cx},${yy + 19} ${cx - 8},${yy + 11}" class="gms ${mk.done ? "done" : ""}"><title>${esc(mk.title)} – ${esc(mk.date)}${mk.done ? " ✓" : ""}</title></polygon>`; }
+  });
+  const t = todayISO(); if (Number(t.slice(0, 4)) === year) { const tx = xOf(t); s += `<line x1="${tx}" x2="${tx}" y1="22" y2="${H}" class="today"><title>Today</title></line>`; }
+  return `<div class="chartscroll">${s}</svg></div><p class="muted small">Bars show progress; ◆ = milestone (filled green when done); the red line is today.</p>`;
+}

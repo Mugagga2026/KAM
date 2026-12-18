@@ -1,5 +1,20 @@
 # What's new
 
+### KAM 1.13 – Plans and Projects for the year · 2026-12-18
+
+- **Plans** and **Projects** now work on the year: they show the year picked in the top bar, and each has a **year timeline** (a bar per plan or project, its action items underneath, milestones as ◆, today as a red line).
+- Each plan and project has an **owner**, a **status** (planned, active, on hold, done, dropped) that you can change from its card, **milestones** (a date to reach, with a person responsible) and **action items** (a job with a person responsible, dates and progress). **Mark done** on a milestone or action item; the **progress** of the plan or project is worked out from them.
+- **Who is responsible for what**: under each timeline, every open milestone and action item grouped by the person responsible, with overdue ones marked.
+- **Follow up** on Home now lists what is late: overdue milestones and action items, plans and projects past their end date, and active plans or projects with nobody responsible.
+- Plans and Projects are **independent**: a project can be linked to a plan (the field *Part of plan*), but needn't be. Existing plans keep their written notes; give each a year to place it on a timeline. Existing tasks keep working as action items.
+- The data folder gets a **milestones** folder (Settings › Update the data folder).
+
+**Try:**
+- [ ] On Plans find the year timeline and Who is responsible for what – check the year in the top bar <!-- show: #planGantt; tab: plans -->
+- [ ] On Projects find Who is responsible for what – overdue items are marked <!-- show: #responsibilities; tab: projects -->
+- [ ] On Home look at Follow up for late milestones and action items – skip until you have some <!-- show: #followup; tab: home -->
+- [ ] About › What's new lists KAM 1.13 with these steps <!-- show: #whatsNew; tab: about -->
+
 ### KAM 1.12 – statement history, and actual figures hidden until you press View · 2026-12-18
 
 - **Updates › Statement history**: every time you press Email or WhatsApp on a member's personal statement, KAM records who it was for, how (Email or WhatsApp) and for which month. The member's button shows a tick with the date, and the history can be filtered by month. KAM can only see that the message was opened – press Send in Gmail or WhatsApp to send it.

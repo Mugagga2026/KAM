@@ -2,6 +2,7 @@
 const APP_SRC = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;   /* this app as loaded – goes into the handover zip */
 
 /* the properties each kind of note has (shown in the editor; any other property already in a note is kept and shown too) */
+const STATUS_WORK = WORK_STATUS, STATUS_TASK = TASK_STATUS;
 const STATUS_MEMBER = ["active", "paused", "left", "prospective"], STATUS_LOAN = ["requested", "active", "repaid", "defaulted", "declined"];
 const FIELDS = {
   member: [["code", "text"], ["title", "text"], ["short_name", "text"], ["status", STATUS_MEMBER], ["joined", "date"], ["role", "text"], ["country", "text"], ["city", "text"], ["timezone", "text"], ["email", "text"], ["phone", "text"],
@@ -10,19 +11,20 @@ const FIELDS = {
   loan: [["code", "text"], ["member", "member"], ["guarantor", "member"], ["applied", "date"], ["approved", "date"], ["paid_out", "date"], ["amount", "number"], ["rate", "number"], ["months", "number"], ["purpose", "text"], ["status", STATUS_LOAN]],
   fund: [["month", "month"], ["deposits", "number"], ["withdrawals", "number"], ["interest", "number"], ["source", "text"]],
   objective: [["code", "text"], ["title", "text"], ["measure", "text"]],
-  project: [["code", "text"], ["title", "text"], ["objective", "objective"], ["committee", "text"], ["cost", "number"], ["progress", "number"], ["start", "date"], ["end", "date"], ["comment", "text"]],
-  task: [["title", "text"], ["project", "project"], ["phase", "text"], ["owner", "member"], ["progress", "number"], ["start", "date"], ["end", "date"], ["order", "number"]],
+  project: [["code", "text"], ["title", "text"], ["owner", "member"], ["status", STATUS_WORK], ["plan", "plan"], ["objective", "objective"], ["committee", "text"], ["cost", "number"], ["progress", "number"], ["start", "date"], ["end", "date"], ["comment", "text"]],
+  task: [["title", "text"], ["project", "project"], ["plan", "plan"], ["owner", "member"], ["status", STATUS_TASK], ["phase", "text"], ["progress", "number"], ["start", "date"], ["end", "date"], ["order", "number"]],
+  milestone: [["title", "text"], ["plan", "plan"], ["project", "project"], ["owner", "member"], ["due", "date"], ["done", "date"]],
   meeting: [["date", "date"], ["title", "text"], ["attendees", "list"]],
-  plan: [["title", "text"]], funding: [["title", "text"], ["approved", "date"], ["amount", "number"]],
+  plan: [["title", "text"], ["year", "number"], ["owner", "member"], ["status", STATUS_WORK], ["goal", "text"], ["start", "date"], ["end", "date"]], funding: [["title", "text"], ["approved", "date"], ["amount", "number"]],
   devnote: [["date", "date"], ["title", "text"], ["kind", DEV_KINDS], ["page", "text"], ["status", DEV_STATUS], ["sent", "date"]],
   year: [["year", "number"], ["pool", "number"], ["decided", "date"]], cashcount: [["date", "date"], ["title", "text"]], update: [["date", "date"], ["title", "text"]],
   settings: [["sacco_name", "text"], ["currency", "text"], ["fund_name", "text"], ["loan_rate", "number"], ["loan_max_months", "number"], ["default_fee", "number"], ["registration_fee", "number"],
     ["vision", "text"], ["highlights", "list"], ["agenda", "list"], ["banknotes", "list"], ["admin", "text"], ["admin_year", "number"], ["amount_display", AMOUNT_MODES.map(x => x[0])], ["appdev", ["on", "off"]], ["dev_email", "text"], ["mail_account", "text"], ["last_backup", "date"]],
 };
-const LABELS = { title: "Name / title", sacco_name: "SACCO name", fund_name: "Fund name", loan_rate: "Loan interest per month (0.05 = 5%)", loan_max_months: "Longest repayment (months)", default_fee: "Default fee",
+const LABELS = { goal: "Goal – what success looks like", due: "Due date", done: "Done on (leave empty while open)", plan: "Part of plan (optional)", project: "Project (optional)", owner: "Responsible", year: "Year", status: "Status", title: "Name / title", sacco_name: "SACCO name", fund_name: "Fund name", loan_rate: "Loan interest per month (0.05 = 5%)", loan_max_months: "Longest repayment (months)", default_fee: "Default fee",
   registration_fee: "Registration fee", monthly_target: "Monthly savings target", annual_target: "Annual savings target", workbook_interest_2025: "Interest the workbook showed, 2025", workbook_interest_2026: "Interest the workbook showed, 2026",
   paid_out: "Paid out", admin: "This year's admin (code)", admin_year: "Admin year", highlights: "Last month's highlights (one per line)", agenda: "Standing agenda (item | responsible, one per line)", banknotes: "Banknotes for the cash count", attendees: "Attendees (one per line)", short_name: "Short name (charts and pills)", amount_display: "How amounts are shown", last_backup: "Last backup", appdev: "AppDev page", dev_email: "Developer's email (AppDev)", mail_account: "Gmail account for statements (leave empty to use your usual mail program)", page: "About the page" };
-const BODY_LABEL = { devnote: "Comment", meeting: "Minutes and decisions", plan: "The plan", loan: "Notes", member: "Notes", project: "Notes", settings: "Notes" };
+const BODY_LABEL = { milestone: "Notes", task: "Notes", devnote: "Comment", meeting: "Minutes and decisions", plan: "The plan", loan: "Notes", member: "Notes", project: "Notes", settings: "Notes" };
 
 /* ---------------------------------------------------------------- the editor */
 function fieldInput(key, kind, value) {
@@ -34,6 +36,7 @@ function fieldInput(key, kind, value) {
   if (kind === "member") return sel(db.members.map(m => [`[[${m.code} ${m.name}]]`, `${m.code} ${m.name}`]));
   if (kind === "loan") return sel(db.loans.map(l => [`[[${l.note.name}]]`, `${l.code} – ${mName(l.member)}`]));
   if (kind === "project") return sel(db.projects.map(p => [`[[${p.note.name}]]`, `${p.code || ""} ${p.title}`]));
+  if (kind === "plan") return sel(db.plans.map(p => [`[[${p.note.name}]]`, p.title]));
   if (kind === "objective") return sel(db.objectives.map(o => [`[[${o.code}]]`, `${o.code} ${o.title}`]));
   if (kind === "list") return `<textarea id="${id}" style="min-height:70px" title="${esc(LABELS[key] || key)}">${esc(v)}</textarea>`;
   return `<input id="${id}" type="${kind === "number" ? "text" : kind}" inputmode="${kind === "number" ? "decimal" : "text"}" value="${esc(v)}" title="${esc(LABELS[key] || key)}" style="width:100%">`;
@@ -84,8 +87,8 @@ function newOf(type) {
     member: { code: `K${String(db.members.length + 1).padStart(3, "0")}`, status: "active", joined: todayISO(), monthly_target: 130000 },
     loan: { code: `L${y}-${String(db.loans.filter(l => String(l.code).includes(String(y))).length + 1).padStart(2, "0")}`, applied: todayISO(), rate: db.settings.loan_rate || 0.05, months: db.settings.loan_max_months || 4, status: "requested" },
     fund: { month: (() => { const m = db.fund.at(-1); return m ? addMonths(m.month, 1) : repMonthKey(); })(), deposits: "", withdrawals: 0, interest: "" },
-    project: { code: "", progress: 0, start: todayISO() }, objective: { code: `OB${String(db.objectives.length + 1).padStart(3, "0")}` },
-    task: { progress: 0, start: todayISO(), order: db.tasks.length + 1 }, plan: {}, funding: { approved: todayISO() },
+    project: { code: "", progress: 0, status: "active", start: todayISO() }, objective: { code: `OB${String(db.objectives.length + 1).padStart(3, "0")}` },
+    task: { progress: 0, status: "todo", start: todayISO(), order: db.tasks.length + 1 }, plan: { year: y, status: "active" }, milestone: { due: todayISO() }, funding: { approved: todayISO() },
   }[type] || {};
   openEditor(type, null, pre);
 }
@@ -191,6 +194,7 @@ function wire() {
   bindUpdate();
   bindUap();
   bindReveal();
+  bindWork();
   if ($("stmtSent")) $("stmtSent").onclick = () => guarded(async () => { const month = `${MONTHS_LONG[view.month - 1]} ${view.year}`, list = activeMembers(db); await createNote("update", { date: todayISO(), title: `Personal statements – ${month}`, month: repMonthKey(), recipients: list.filter(m => m.email || m.phone).map(m => m.email || m.phone) }, `Personal statements for ${month} sent to: ${list.map(m => `${m.name} (${m.code})`).join(", ")}.`); refreshDb(); render(); status("Recorded as sent."); });
   if ($("markSent")) $("markSent").onclick = () => guarded(async () => { const u = updateParts(); await createNote("update", { date: todayISO(), title: u.subject, month: repMonthKey(), recipients: u.emails }, u.text); refreshDb(); render(); status("Recorded as sent."); });
   /* settings */

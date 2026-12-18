@@ -141,5 +141,29 @@ for (const v of ["line one\nline two", 'a "quote"', "C:\\temp\\", "back\\nslash-
   check(ro.withdrawalDiff === 500000, "reconciliation: a withdrawal on the statement that is not recorded in KAM shows as a difference");
 }
 
+
+/* ---- plans and projects: years, progress, overdue, who is responsible (1.13) */
+{
+  const nn = (type, name, props) => ({ type, name, props });
+  const notes = [nn("member", "K001", { code: "K001", title: "Test One" }), nn("member", "K002", { code: "K002", title: "Test Two" }),
+    nn("plan", "Plan A", { title: "Plan A", year: 2026, owner: "[[K001]]", status: "active" }), nn("plan", "Old plan", { title: "Old plan" }),
+    nn("project", "P1 Pump", { code: "P1", title: "Pump", owner: "[[K002]]", start: "2026-03-01", end: "2027-02-28", plan: "[[Plan A]]", progress: 10 }), nn("project", "P2 Well", { code: "P2", title: "Well", start: "2025-01-01", end: "2025-06-30", status: "active", progress: 40 }),
+    nn("milestone", "M1", { title: "M1", project: "[[P1 Pump]]", due: "2026-06-01", owner: "[[K002]]", done: "2026-05-30" }), nn("milestone", "M2", { title: "M2", project: "[[P1 Pump]]", due: "2026-07-01", owner: "[[K002]]" }),
+    nn("task", "T1", { title: "T1", project: "[[P1 Pump]]", owner: "[[K001]]", progress: 50, end: "2026-12-10", status: "doing" }), nn("task", "T2", { title: "T2", plan: "[[Plan A]]", owner: "[[K001]]", progress: 100, end: "2026-05-01", status: "done" }), nn("task", "T3", { title: "T3", owner: "[[K002]]", progress: 0, end: "2026-09-01" })];
+  const db = C.buildDb(notes, {}), P1 = db.projects.find(p => p.code === "P1"), P2 = db.projects.find(p => p.code === "P2"), A = db.plans.find(p => p.title === "Plan A");
+  check(C.workProgress(db, "project", P1) === 50, "progress of a project = the average of its milestones and action items ((100 + 0 + 50) ÷ 3, rounded → 50)");
+  check(C.workProgress(db, "plan", A) === 100, "a plan with one finished action item is 100%");
+  check(C.workProgress(db, "project", P2) === 40, "a project with no tasks or milestones keeps the progress typed on it");
+  check(C.inYear(P1, 2026) && C.inYear(P1, 2027) && !C.inYear(P1, 2028) && !C.inYear(P2, 2026) && C.inYear(P2, 2025), "a project is in every year its dates reach into");
+  check(C.inYear(A, 2026) && !C.inYear(A, 2027) && C.undated(db.plans.find(p => p.title === "Old plan")), "a plan belongs to its year; a plan with no year is undated");
+  check(C.dueState("2026-06-01", false, "2026-06-10") === "overdue" && C.dueState("2026-06-20", false, "2026-06-10") === "soon" && C.dueState("2026-09-20", false, "2026-06-10") === "open" && C.dueState("2026-01-01", true, "2026-06-10") === "done", "due states: overdue, soon (14 days), open, done");
+  check(C.workOverdue(P2, "2026-12-18") && !C.workOverdue(P1, "2026-12-18"), "a project past its end date and not done is overdue");
+  const r = C.responsibilities(db, 2026, "2026-12-18"), titles = r.map(x => x.title);
+  check(!titles.includes("M1") && !titles.includes("T2") && titles.includes("M2") && titles.includes("T1") && titles.includes("T3"), "responsibilities list open items only");
+  check(r.filter(x => x.owner === "K002").length >= 3 && r.find(x => x.title === "M2").state === "overdue", "responsibilities are grouped by owner and show overdue");
+  const rp = C.responsibilities(db, 2026, "2026-12-18", "plan"), rj = C.responsibilities(db, 2026, "2026-12-18", "project");
+  check(rp.every(x => x.type === "Plan" || /Plan A/.test(x.parent)) && !rp.some(x => x.title === "T3") && rj.some(x => x.title === "T3") && !rj.some(x => x.type === "Plan"), "the Plans list holds plan items, the Projects list holds project items and loose items");
+}
+
 console.log(fails ? `${fails} FAILED` : "ALL PASSED");
 process.exit(fails ? 1 : 0);

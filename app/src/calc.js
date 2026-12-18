@@ -48,6 +48,7 @@ function buildDb(notes, settingsProps) {
     settings: s, members, tx, loans, fund, memberCode,
     objectives: simple("objective").sort((a, b) => natural(a.code || a.title, b.code || b.title)),
     projects: simple("project").sort((a, b) => natural(a.code || a.title, b.code || b.title)),
+    milestones: simple("milestone").sort((a, b) => String(a.due).localeCompare(String(b.due))),
     tasks: simple("task").sort((a, b) => num(a.order) - num(b.order) || String(a.start).localeCompare(String(b.start))),
     meetings: simple("meeting").sort((a, b) => String(b.date).localeCompare(String(a.date))),
     plans: simple("plan").sort((a, b) => natural(a.title, b.title)),
@@ -113,6 +114,45 @@ const savingsBalance = (db, code, upTo) => sumTx(db, t => t.member === code && t
 function fundRows(db) {
   let running = 0;
   return db.fund.map(f => { const total = f.deposits - f.withdrawals + f.interest; running += total; return { ...f, total, running }; });
+}
+
+
+/* ---------------------------------------------------------------- plans and projects (1.13): years, progress, who is responsible */
+const WORK_STATUS = ["planned", "active", "on hold", "done", "dropped"], TASK_STATUS = ["todo", "doing", "blocked", "done"];
+const refIs = (link, it) => { const t = linkName(link).toLowerCase(); return !!t && (t === String(it.note.name).toLowerCase() || (!!it.code && t === String(it.code).toLowerCase()) || t === String(it.title).toLowerCase()); };
+const taskDone = t => String(t.status || "").toLowerCase() === "done" || num(t.progress) >= 100;
+const workDone = it => String(it.status || "").toLowerCase() === "done";
+const workParts = (db, kind, it) => ({ tasks: db.tasks.filter(t => refIs(t[kind], it)), milestones: db.milestones.filter(m => refIs(m[kind], it)) });
+/* progress of a plan or project: from its tasks and milestones when it has any, else the figure typed on it */
+function workProgress(db, kind, it) {
+  if (workDone(it)) return 100;
+  const { tasks, milestones } = workParts(db, kind, it);
+  const v = [...tasks.map(t => taskDone(t) ? 100 : Math.max(0, Math.min(100, num(t.progress)))), ...milestones.map(m => m.done ? 100 : 0)];
+  return v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length) : Math.max(0, Math.min(100, num(it.progress)));
+}
+/* "done" | "overdue" | "soon" (due within 14 days) | "open" */
+function dueState(due, done, today) {
+  if (done) return "done"; if (!due) return "open"; if (due < today) return "overdue";
+  return (Date.parse(due) - Date.parse(today)) / 864e5 <= 14 ? "soon" : "open";
+}
+/* is a plan or project part of year y? its own year, or its dates reach into it; "undated" when it has neither */
+function inYear(it, y) {
+  const a = Number(String(it.start || "").slice(0, 4)) || 0, b = Number(String(it.end || "").slice(0, 4)) || 0;
+  if (it.year && Number(it.year) === y) return true;
+  const lo = a || b, hi = b || a; return !!lo && lo <= y && y <= hi;
+}
+const undated = it => !it.year && !it.start && !it.end;
+const workOverdue = (it, today) => !/^(done|dropped)$/i.test(it.status || "") && !!it.end && it.end < today;
+/* who is responsible for what in year y: every open milestone and task with an owner, and plans and projects, newest due first */
+function responsibilities(db, y, today, scope = "all") {
+  const out = [], inY = (d, parents) => (d && Number(String(d).slice(0, 4)) === y) || parents.some(p => inYear(p, y)) || (!d && !parents.length);
+  const parentsOf = x => [...db.plans.filter(p => refIs(x.plan, p)), ...db.projects.filter(p => refIs(x.project, p))];
+  const who = o => o ? db.memberCode(o) : "";
+  const inScope = ps => scope === "all" || (scope === "plan" ? ps.some(p => db.plans.includes(p)) : !ps.length || ps.some(p => db.projects.includes(p)));
+  for (const m of db.milestones) { const ps = parentsOf(m); if (!m.done && inScope(ps) && inY(m.due, ps)) out.push({ owner: who(m.owner), type: "Milestone", title: m.title, parent: ps.map(p => p.title).join(", "), due: m.due || "", state: dueState(m.due, false, today), note: m.note }); }
+  for (const t of db.tasks) { const ps = parentsOf(t); if (!taskDone(t) && inScope(ps) && inY(t.end, ps)) out.push({ owner: who(t.owner), type: "Action item", title: t.title, parent: ps.map(p => p.title).join(", "), due: t.end || "", state: dueState(t.end, false, today), note: t.note }); }
+  for (const [kind, list] of [["Plan", db.plans], ["Project", db.projects]]) if (scope === "all" || kind.toLowerCase() === scope) for (const p of list) if (inYear(p, y) && !/^(done|dropped)$/i.test(p.status || "")) out.push({ owner: who(p.owner), type: kind, title: p.title, parent: "", due: p.end || "", state: dueState(p.end, false, today), note: p.note });
+  return out.sort((a, b) => String(a.owner || "~").localeCompare(String(b.owner || "~")) || String(a.due || "9").localeCompare(String(b.due || "9")));
 }
 
 /* ---------------------------------------------------------------- loans – EXP LOAN, Loan Application rules */
@@ -281,4 +321,4 @@ function inWords(n) {
   return parts.join(" ").trim();
 }
 
-if (typeof module !== "undefined") module.exports = { statementFigures, pctText, KINDS, MONTHS, num, monthKey, addMonths, monthRange, buildDb, allocateInterest, interestOf, fundBalance, savingsBalance, savingsIn, kindSum, fundRows, loanSchedule, loanState, loanYear, loanOutstanding, receiptSummary, cashAtHand, memberRow, kpis, yearActuals, quarterActuals, statement, dividendSplit, checks, inWords, lastDataMonth, dataYears };
+if (typeof module !== "undefined") module.exports = { WORK_STATUS, TASK_STATUS, refIs, taskDone, workDone, workParts, workProgress, dueState, inYear, undated, workOverdue, responsibilities, statementFigures, pctText, KINDS, MONTHS, num, monthKey, addMonths, monthRange, buildDb, allocateInterest, interestOf, fundBalance, savingsBalance, savingsIn, kindSum, fundRows, loanSchedule, loanState, loanYear, loanOutstanding, receiptSummary, cashAtHand, memberRow, kpis, yearActuals, quarterActuals, statement, dividendSplit, checks, inWords, lastDataMonth, dataYears };

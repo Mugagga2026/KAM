@@ -65,7 +65,7 @@ def main():
         "agenda": ["Opening prayer | Selected member", "Welcome note and introduction | Chairperson", "Review of previous minutes | Secretary",
                    "Review of financial position | Treasurer", "Any other SACCO business | Chairperson", "AOB | Round table", "Closing prayer | Selected member"],
         "banknotes": [50000, 20000, 10000, 5000, 2000, 1000, 500, 200, 100],
-        "admin": "K001", "admin_year": 2026, "appdev": "on", "dev_email": "arnold.mugagga@gmail.com", "amount_display": "numbers", "structure_version": 3, "mail_account": "", "last_backup": "2026-11-20",
+        "admin": "K001", "admin_year": 2026, "appdev": "on", "dev_email": "arnold.mugagga@gmail.com", "amount_display": "numbers", "structure_version": 4, "mail_account": "", "last_backup": "2026-11-20",
     }, "Demo data – every name and amount here is invented.")
 
     for code, name, country, city, tz, target, role in MEMBERS:
@@ -139,24 +139,43 @@ def main():
                 ("A260302", "Training: using AI tools", "OB004", "Investment", 0, 90, "2026-03-12", "2026-04-04", "Training done"),
                 ("A260401", "Visit to a member's family", "OB005", "Welfare", 300000, 100, "2026-04-10", "2026-05-23", "Visit done"),
                 ("A260402", "Review the investment plan", "OB002", "Investment", 0, 20, "2026-04-24", "2026-12-15", "Review started")]
+    proj_extra = {"P250101": ("K005", "done", None), "A260201": ("K007", "active", "Secretary Plan 2026"), "A260302": ("K002", "active", "Tech Plan 2026"),
+                  "A260401": ("K003", "done", None), "A260402": ("K001", "active", "Investment Plan 2026")}
     for code, title, obj, committee, cost, prog, start, end, comment in projects:
-        note(f"projects/{code} {title}.md", {"type": "project", "code": code, "title": title, "objective": f"[[{obj}]]", "committee": committee,
-                                             "cost": cost, "progress": prog, "start": start, "end": end, "comment": comment})
+        owner, status, plan = proj_extra[code]
+        props = {"type": "project", "code": code, "title": title, "owner": f"[[{owner}]]", "status": status, "objective": f"[[{obj}]]", "committee": committee,
+                 "cost": cost, "progress": prog, "start": start, "end": end, "comment": comment}
+        if plan: props["plan"] = f"[[{plan}]]"
+        note(f"projects/{code} {title}.md", props)
     tasks = [("Initiation", "Define goals", "K002", 50, "2026-11-02", "2026-11-06"), ("Initiation", "Set up team", "K007", 100, "2026-11-04", "2026-11-09"),
              ("Planning", "Create schedule", "K003", 50, "2026-11-09", "2026-11-16"), ("Planning", "Develop budget", "K001", 0, "2026-11-16", "2026-11-23"),
              ("Execution", "Collect quotes", "K006", 0, "2026-11-23", "2026-12-04"), ("Execution", "Present to members", "K002", 0, "2026-12-07", "2026-12-11")]
     for i, (phase, title, owner, prog, start, end) in enumerate(tasks, 1):
         note(f"projects/tasks/{title}.md", {"type": "task", "title": title, "project": "[[A260402 Review the investment plan]]", "phase": phase, "owner": f"[[{owner}]]",
-                                            "progress": prog, "start": start, "end": end, "order": i})
+                                            "status": "done" if prog >= 100 else ("doing" if prog else "todo"), "progress": prog, "start": start, "end": end, "order": i})
+    # milestones of the project and the plans, and action items that belong to a plan
+    milestones = [("Investment plan review", "project", "A260402 Review the investment plan", "K001", "2026-11-20", ""), ("Plan presented to members", "project", "A260402 Review the investment plan", "K002", "2026-12-11", ""),
+                  ("Registration papers submitted", "project", "A260201 Register the SACCO", "K007", "2026-04-11", "2026-04-09"),
+                  ("Reminders switched on", "plan", "Tech Plan 2026", "K003", "2026-12-01", ""), ("Minutes kept in the shared drive", "plan", "Tech Plan 2026", "K005", "2027-02-15", ""),
+                  ("Pool rules agreed", "plan", "Investment Plan 2026", "K001", "2026-06-30", "2026-06-25"), ("First pool review", "plan", "Investment Plan 2026", "K006", "2027-01-31", "")]
+    for title, kind, ref, owner, due, done in milestones:
+        props = {"type": "milestone", "title": title, kind: f"[[{ref}]]", "owner": f"[[{owner}]]", "due": due}
+        if done: props["done"] = done
+        note(f"milestones/{title}.md", props)
+    plan_tasks = [("Set up payment reminders", "Tech Plan 2026", "K003", "doing", 60, "2026-10-01", "2026-12-01"), ("Choose the shared drive", "Tech Plan 2026", "K005", "done", 100, "2026-09-01", "2026-10-15"),
+                  ("Draft the pool rules", "Investment Plan 2026", "K001", "done", 100, "2026-03-01", "2026-06-25"), ("Collect member views", "Investment Plan 2026", "K002", "todo", 0, "2026-12-15", "2027-01-15")]
+    for i, (title, plan, owner, status, prog, start, end) in enumerate(plan_tasks, 20):
+        note(f"projects/tasks/{title}.md", {"type": "task", "title": title, "plan": f"[[{plan}]]", "owner": f"[[{owner}]]", "status": status, "progress": prog, "start": start, "end": end, "order": i})
 
     # meetings, plans, expenses, cash count
     note("meetings/2026/2026-10-10 Monthly meeting.md", {"type": "meeting", "date": "2026-10-10", "title": "Monthly meeting", "attendees": ["[[K001]]", "[[K002]]", "[[K003]]", "[[K005]]", "[[K007]]"]},
          "## Decisions\n\n- Start reviewing the investment plan.\n- Remind members who are behind on savings.")
     note("meetings/2026/2026-12-12 Monthly meeting.md", {"type": "meeting", "date": "2026-12-12", "title": "Monthly meeting"}, "")
-    note("plans/Investment Plan.md", {"type": "plan", "title": "Investment Plan"},
+    note("plans/Investment Plan 2026.md", {"type": "plan", "title": "Investment Plan 2026", "year": 2026, "owner": "[[K001]]", "status": "active", "goal": "Two pools running by the end of the year", "start": "2026-01-01", "end": "2026-12-31"},
          "## Idea\n\nTwo pools: a rotating pool for short-term support and a long-term pool for growth.\n\n- Members contribute a fixed amount monthly\n- Consistent members earn proportional shares")
-    note("plans/Tech Plan.md", {"type": "plan", "title": "Tech Plan"}, "- Automated payment reminders\n- Meeting reminders\n- Minutes stored in a shared drive")
-    for t in ("Treasury Plan", "Database Plan", "Welfare Plan", "SACCO Secretary"):
+    note("plans/Tech Plan 2026.md", {"type": "plan", "title": "Tech Plan 2026", "year": 2026, "owner": "[[K003]]", "status": "active", "goal": "Members get reminders and minutes without chasing", "start": "2026-01-01", "end": "2026-12-31"}, "- Automated payment reminders\n- Meeting reminders\n- Minutes stored in a shared drive")
+    note("plans/Secretary Plan 2026.md", {"type": "plan", "title": "Secretary Plan 2026", "year": 2026, "owner": "[[K007]]", "status": "active", "goal": "The SACCO is registered", "start": "2026-01-01", "end": "2026-12-31"}, "")
+    for t in ("Treasury Plan", "Database Plan", "Welfare Plan"):
         note(f"plans/{t}.md", {"type": "plan", "title": t}, "")
     note("expenses/Funding 2026-02 Membership fees.md", {"type": "funding", "title": "Membership fees", "approved": "2026-02-13", "amount": 450000})
     note("transactions/2026/2026-03-01 group expense.md", {"type": "transaction", "date": "2026-03-01", "kind": "expense", "amount": 120000, "project": "[[A260201 Register the SACCO]]", "reference": "Registration fee", "source": "demo"})

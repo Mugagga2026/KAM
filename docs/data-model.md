@@ -29,10 +29,11 @@ KAM-data/
 | loan | code, member, guarantor, applied, approved, paid_out, amount, rate (0.05), months (4), purpose, status | Repayments and interest are transactions linked to the loan |
 | fund | month, deposits, withdrawals, interest, source, opening (true for the balance brought forward) | One per month, from the fund statement – typed in, or filled in by Fund & interest › Upload UAP statement (1.11; source = "UAP statement <file name>") |
 | objective | code (OB001…), title, measure | |
-| project | code (P…/A…), title, objective (link), committee, cost, progress (0–100), start, end, comment | |
-| task | title, project, phase, owner, progress, start, end, order | The project tracker |
+| project | code (P…/A…), title, owner (member link), status (planned / active / on hold / done / dropped), plan (link, optional), objective (link), committee, cost, progress (0–100, used only when it has no tasks or milestones), start, end, comment | Year = the years its start and end reach into |
+| task | title, project (link, optional), plan (link, optional), owner (member link), status (todo / doing / blocked / done), phase, progress, start, end, order | An action item of a project or plan, or on its own |
+| milestone | title, plan (link, optional), project (link, optional), owner (member link), due, done (date; empty while open) | 1.13; in `milestones/` |
 | meeting | date, title, attendees (list) | Body: agenda, minutes, decisions |
-| plan | title | Body: the plan |
+| plan | title, year, owner (member link), status, goal, start, end | Body: the plan (free text). A plan with no year and no dates is listed as "no year yet" |
 | funding | title, approved, amount | Expenses are transactions of kind expense |
 | year | year, pool, decided, basis, dividends (list) | The year-end record |
 | cashcount | date, n50000, n20000, … (number of notes) | |

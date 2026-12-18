@@ -168,7 +168,7 @@ function memberTable(rows) {
 function projectTable(list) {
   return tbl(["Project / activity", "Objective", "Comment", "Committee", ["Cost", "n"], "Progress", "Start", "End", ""], list.map(p => { const o = db.objectives.find(x => x.code === linkName(p.objective));
     return tr([nameCode(p.title, p.code, "Project code"), o ? nameCode(o.title, o.code, "Objective code") : esc(linkName(p.objective)), esc(p.comment), esc(p.committee), N(p.cost),
-    `<progress max="100" value="${num(p.progress)}" title="${num(p.progress)}%"></progress> ${num(p.progress)}%`, esc(p.start), esc(p.end), `<button class="lnk" data-edit="${esc(p.note.path)}" title="Edit this project">Edit</button>`]); }));
+    `<progress max="100" value="${workProgress(db, "project", p)}" title="${workProgress(db, "project", p)}%"></progress> ${workProgress(db, "project", p)}%`, esc(p.start), esc(p.end), `<button class="lnk" data-edit="${esc(p.note.path)}" title="Edit this project">Edit</button>`]); }));
 }
 /* objectives with their projects by name (code as a pill), one per line, clickable */
 function objectiveTable(years) {
@@ -386,19 +386,6 @@ function loanApplication(l) {
 }
 
 /* ---------------------------------------------------------------- Projects – objectives, projects, tracker */
-function pageProjects() {
-  const tasks = db.tasks;
-  return `<h1>Projects</h1>
-  <div class="row noprint"><button data-new="project" class="primary" title="Add a project or activity">+ Project</button><button data-new="objective" title="Add an objective">+ Objective</button><button data-new="task" title="Add a task to the project tracker">+ Task</button></div>
-  <h2>Objectives</h2>${objectiveTable()}
-  <h2>Projects and activities</h2>${projectTable(db.projects)}
-  <h2>Project tracker</h2>
-  <div class="row noprint"><label for="ganttStart">Show from</label><input type="date" id="ganttStart" value="${esc(view.ganttStart)}" title="The first week shown in the timeline"><span class="muted small">Total cost of projects: ${money(db.projects.reduce((s, p) => s + num(p.cost), 0))}</span></div>
-  ${ganttChart(tasks, { weeks: 8, start: view.ganttStart || undefined })}
-  ${tbl(["Phase", "Task", "Project", "Assigned to", "Progress", "Start", "End", ["Days", "n"], ""], tasks.map(t => { const pr = db.projects.find(p => p.note.name === linkName(t.project) || p.code === linkName(t.project)); return tr([esc(t.phase), esc(t.title), pr ? projectRef(pr) : esc(linkName(t.project)), t.owner ? memberCell(db.memberCode(t.owner)) : "", `${num(t.progress)}%`, esc(t.start), esc(t.end),
-    N(t.start && t.end ? Math.round((Date.parse(t.end) - Date.parse(t.start)) / 864e5) + 1 : 0), `<button class="lnk" data-edit="${esc(t.note.path)}" title="Edit this task">Edit</button>`]); }))}`;
-}
-
 /* ---------------------------------------------------------------- Meetings */
 function pageMeetings() {
   const agenda = asList(db.settings.agenda).map(a => String(a).split("|").map(x => x.trim()));
@@ -417,12 +404,6 @@ function pageExpenses() {
   <h2>Funding sources</h2>${tbl(["#", "Funding source", "Approval date", ["Amount", "n"], ["Running balance", "n"], ""], db.funding.map((f, i) => { bal += num(f.amount); return tr([i + 1, esc(f.title), esc(f.approved), N(f.amount), N(bal - spent), `<button class="lnk" data-edit="${esc(f.note.path)}" title="Edit">Edit</button>`]); }))}
   <h2>Expenses</h2>${tbl(["#", "Activity / project", "Date", "Particulars", ["Amount", "n"], ["Running total", "n"], ""], ex.map((t, i) => { run += t.amount; const pr = db.projects.find(p => p.note.name === t.project || p.code === t.project); return tr([i + 1, pr ? projectRef(pr) : esc(t.project), esc(t.date), esc(t.ref), N(t.amount), N(run), `<button class="lnk" data-edit="${esc(t.note.path)}" title="Correct or delete">Edit</button>`]); }))}
   <p class="small">Approved ${money(bal)} · spent ${money(spent)} · <b>left ${money(bal - spent)}</b></p>`;
-}
-
-/* ---------------------------------------------------------------- Plans */
-function pagePlans() {
-  return `<h1>Plans</h1><div class="row noprint"><button data-new="plan" title="Add a plan">+ Plan</button></div>
-  ${db.plans.map(p => `<div class="card"><div class="row"><h2 style="margin:0">${esc(p.title)}</h2><button class="lnk noprint" data-edit="${esc(p.note.path)}" title="Edit this plan">Edit</button></div><div class="md">${p.note.body ? mdToHtml(p.note.body) : `<p class="muted">Empty – not written yet.</p>`}</div></div>`).join("")}`;
 }
 
 /* ---------------------------------------------------------------- Year-end – dividends, share-out, cash count */

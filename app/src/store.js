@@ -97,7 +97,7 @@ async function changed(action, n, before) { if (store.hook && !store.mute) { sto
 /* Where each kind of note is created. Reading looks at `type` only, so notes can be moved. */
 const FOLDER = {
   settings: "", member: "members", transaction: "transactions/{year}", loan: "loans", fund: "fund", objective: "objectives",
-  project: "projects", task: "projects/tasks", milestone: "milestones", meeting: "meetings/{year}", plan: "plans", funding: "expenses", year: "years",
+  project: "projects", task: "projects/tasks", milestone: "milestones", meetingplan: "meetings/calendar", investment: "investments", invflow: "investments/flows", quote: "investments/prices", meeting: "meetings/{year}", plan: "plans", funding: "expenses", year: "years",
   cashcount: "cash counts", update: "updates/{year}", devnote: "appdev/{year}", history: "history/{year}", close: "closed months",
 };
 const TYPES = Object.keys(FOLDER);
@@ -185,6 +185,8 @@ function baseNameFor(type, p) {
     case "fund": return `${p.month} ${p.title || "fund statement"}`;
     case "history": return `${p.month} History`;
     case "close": return `${p.month} closed`;
+    case "meetingplan": return `${p.year} meeting calendar`;
+    case "invflow": case "quote": return `${p.date} ${p.title || type}`;
     case "meeting": case "update": case "cashcount": case "devnote": return `${p.date || p.month || todayISO()} ${p.title || type}`;
     default: return `${p.code ? p.code + " " : ""}${p.title || type}`;
   }

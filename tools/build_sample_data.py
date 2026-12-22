@@ -65,7 +65,7 @@ def main():
         "agenda": ["Opening prayer | Selected member", "Welcome note and introduction | Chairperson", "Review of previous minutes | Secretary",
                    "Review of financial position | Treasurer", "Any other SACCO business | Chairperson", "AOB | Round table", "Closing prayer | Selected member"],
         "banknotes": [50000, 20000, 10000, 5000, 2000, 1000, 500, 200, 100],
-        "admin": "K001", "admin_year": 2026, "appdev": "on", "dev_email": "arnold.mugagga@gmail.com", "amount_display": "numbers", "structure_version": 4, "mail_account": "", "last_backup": "2026-11-20",
+        "admin": "K001", "admin_year": 2026, "appdev": "on", "dev_email": "arnold.mugagga@gmail.com", "amount_display": "numbers", "structure_version": 5, "mail_account": "", "quote_provider": "", "quote_key": "", "last_backup": "2026-11-20",
     }, "Demo data – every name and amount here is invented.")
 
     for code, name, country, city, tz, target, role in MEMBERS:
@@ -167,6 +167,25 @@ def main():
     for i, (title, plan, owner, status, prog, start, end) in enumerate(plan_tasks, 20):
         note(f"projects/tasks/{title}.md", {"type": "task", "title": title, "plan": f"[[{plan}]]", "owner": f"[[{owner}]]", "status": status, "progress": prog, "start": start, "end": end, "order": i})
 
+    # meeting calendar: third Friday of every month (made-up)
+    for yr, place in ((2026, "Kamuli town hall"), (2027, "Kamuli town hall")):
+        note(f"meetings/calendar/{yr} meeting calendar.md", {"type": "meetingplan", "year": yr, "when": "third", "weekday": "Friday", "time": "14:00", "place": place,
+                                                              **({"moved": ["2027-03=2027-03-26"]} if yr == 2027 else {})}, "")
+    # investments (made-up): two stocks, a plot of land and a farm
+    note("investments/ABC Bank shares.md", {"type": "investment", "title": "ABC Bank shares", "kind": "stock", "status": "holding", "symbol": "ABC", "market": "Uganda (USE)", "currency": "UGX", "fx": 1, "shares": 400, "buy_price": 1500,
+                                            "price": 1620, "price_date": "2026-12-10", "bought": "2026-02-10", "owner": "[[K005]]", "target_roi": 12, "approved": "2026-02-07", "reviewed": "2026-11-14"}, "Bought after the February meeting.")
+    note("investments/Tech Fund ETF.md", {"type": "investment", "title": "Tech Fund ETF", "kind": "stock", "status": "holding", "symbol": "TFE", "market": "International", "currency": "USD", "fx": 3700, "shares": 4, "buy_price": 150,
+                                         "price": 171, "price_date": "2026-12-18", "bought": "2026-04-06", "owner": "[[K001]]", "target_roi": 10, "reviewed": "2026-12-01"}, "")
+    note("investments/Plot 7 Kamuli.md", {"type": "investment", "title": "Plot 7 Kamuli", "kind": "land", "status": "holding", "bought": "2025-03-01", "cost": 6000000, "value": 6800000, "valued": "2026-06-30", "location": "Kamuli",
+                                         "owner": "[[K003]]", "target_roi": 8, "approved": "2025-02-14", "reviewed": "2026-09-20"}, "Title deed kept by the treasurer.")
+    note("investments/Maize farm.md", {"type": "investment", "title": "Maize farm", "kind": "farm", "status": "holding", "bought": "2026-01-15", "cost": 2500000, "value": 2500000, "valued": "2026-01-15", "owner": "[[K007]]", "target_roi": 15, "reviewed": "2026-10-05"}, "")
+    for inv, rows in (("ABC Bank shares", [("2026-03-27", 1480), ("2026-04-24", 1510), ("2026-06-26", 1590), ("2026-08-28", 1560), ("2026-10-30", 1600), ("2026-12-10", 1620)]),
+                      ("Tech Fund ETF", [("2026-05-29", 158), ("2026-07-31", 149), ("2026-09-30", 162), ("2026-11-27", 166), ("2026-12-18", 171)])):
+        for d, pr in rows:
+            note(f"investments/prices/{d} {inv}.md", {"type": "quote", "date": d, "title": inv, "investment": f"[[{inv}]]", "price": pr, "source": "manual"}, "")
+    for d, title, inv, kind, amt in (("2026-07-15", "Dividend", "ABC Bank shares", "income", 24000), ("2026-06-30", "Rent for the plot", "Plot 7 Kamuli", "income", 250000), ("2026-08-01", "Fencing", "Plot 7 Kamuli", "cost", 120000),
+                                     ("2026-09-20", "Harvest sales", "Maize farm", "income", 1900000), ("2026-03-05", "Seed and labour", "Maize farm", "cost", 800000), ("2026-07-02", "Broker fee", "Tech Fund ETF", "cost", 9000)):
+        note(f"investments/flows/{d} {title}.md", {"type": "invflow", "date": d, "title": title, "investment": f"[[{inv}]]", "kind": kind, "amount": amt}, "")
     # meetings, plans, expenses, cash count
     note("meetings/2026/2026-10-10 Monthly meeting.md", {"type": "meeting", "date": "2026-10-10", "title": "Monthly meeting", "attendees": ["[[K001]]", "[[K002]]", "[[K003]]", "[[K005]]", "[[K007]]"]},
          "## Decisions\n\n- Start reviewing the investment plan.\n- Remind members who are behind on savings.")

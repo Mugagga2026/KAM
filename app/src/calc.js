@@ -48,6 +48,7 @@ function buildDb(notes, settingsProps) {
     settings: s, members, tx, loans, fund, memberCode,
     objectives: simple("objective").sort((a, b) => natural(a.code || a.title, b.code || b.title)),
     projects: simple("project").sort((a, b) => natural(a.code || a.title, b.code || b.title)),
+    meetingplans: simple("meetingplan").sort((a, b) => Number(a.year) - Number(b.year)), investments: simple("investment"), invflows: simple("invflow").sort((a, b) => String(a.date).localeCompare(String(b.date))), quotes: simple("quote").sort((a, b) => String(a.date).localeCompare(String(b.date))),
     milestones: simple("milestone").sort((a, b) => String(a.due).localeCompare(String(b.due))),
     tasks: simple("task").sort((a, b) => num(a.order) - num(b.order) || String(a.start).localeCompare(String(b.start))),
     meetings: simple("meeting").sort((a, b) => String(b.date).localeCompare(String(a.date))),
@@ -153,6 +154,82 @@ function responsibilities(db, y, today, scope = "all") {
   for (const t of db.tasks) { const ps = parentsOf(t); if (!taskDone(t) && inScope(ps) && inY(t.end, ps)) out.push({ owner: who(t.owner), type: "Action item", title: t.title, parent: ps.map(p => p.title).join(", "), due: t.end || "", state: dueState(t.end, false, today), note: t.note }); }
   for (const [kind, list] of [["Plan", db.plans], ["Project", db.projects]]) if (scope === "all" || kind.toLowerCase() === scope) for (const p of list) if (inYear(p, y) && !/^(done|dropped)$/i.test(p.status || "")) out.push({ owner: who(p.owner), type: kind, title: p.title, parent: "", due: p.end || "", state: dueState(p.end, false, today), note: p.note });
   return out.sort((a, b) => String(a.owner || "~").localeCompare(String(b.owner || "~")) || String(a.due || "9").localeCompare(String(b.due || "9")));
+}
+
+
+/* ---------------------------------------------------------------- the meeting calendar (1.14) */
+const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"], MEET_WHEN = ["third", "last", "first", "second", "fourth", "fixed day"];
+const _iso = (y, m, d) => `${y}-${String(m).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+const daysIn = (y, m) => new Date(Date.UTC(y, m, 0)).getUTCDate();
+/* the nth (1–4) or last weekday (0 = Sunday … 6 = Saturday) of a month, as YYYY-MM-DD */
+function nthWeekdayISO(y, m, wd, nth) {
+  const last = daysIn(y, m);
+  if (nth === "last") { for (let d = last; d >= 1; d--) if (new Date(Date.UTC(y, m - 1, d)).getUTCDay() === wd) return _iso(y, m, d); }
+  let n = 0; for (let d = 1; d <= last; d++) if (new Date(Date.UTC(y, m - 1, d)).getUTCDay() === wd && ++n === nth) return _iso(y, m, d);
+  return "";
+}
+/* the 12 meeting days of a year from its rule; a month can be moved ("2027-03=2027-03-26") or skipped ("2027-08") */
+function meetingDates(plan) {
+  const y = Number(plan.year), when = String(plan.when || "third").toLowerCase(), wd = Math.max(0, WEEKDAYS.findIndex(w => w.toLowerCase() === String(plan.weekday || "Friday").toLowerCase())), day = Math.max(1, Number(plan.day) || 1);
+  const moved = new Map(asList(plan.moved).map(s => String(s).split("=")).filter(a => a.length === 2)), skipped = new Set(asList(plan.skipped).map(String));
+  const nth = { first: 1, second: 2, third: 3, fourth: 4, last: "last" }[when];
+  return Array.from({ length: 12 }, (_, i) => {
+    const m = i + 1, month = `${y}-${String(m).padStart(2, "0")}`, base = nth ? nthWeekdayISO(y, m, wd, nth) : _iso(y, m, Math.min(day, daysIn(y, m)));
+    const mv = moved.get(month); return { month, base, date: mv || base, moved: !!mv && mv !== base, skipped: skipped.has(month), time: plan.time || "", place: plan.place || "" };
+  });
+}
+const ruleText = plan => { const w = String(plan.when || "third").toLowerCase(); return w === "fixed day" ? `day ${Number(plan.day) || 1} of every month` : `the ${w} ${plan.weekday || "Friday"} of every month`; };
+const longDate = iso => { const [y, m, d] = String(iso).split("-").map(Number); return iso ? `${WEEKDAYS[new Date(Date.UTC(y, m - 1, d)).getUTCDay()].slice(0, 3)} ${d} ${MONTHS_LONG[m - 1].slice(0, 3)} ${y}` : ""; };
+const daysBetween = (a, b) => Math.round((Date.parse(b + "T00:00:00Z") - Date.parse(a + "T00:00:00Z")) / 864e5);
+/* the next meeting that is not cancelled, on or after today, over every year that has a calendar */
+function nextMeeting(db, today) {
+  let best = null;
+  for (const p of db.meetingplans) for (const d of meetingDates(p)) if (!d.skipped && d.date >= today && (!best || d.date < best.date)) best = { ...d, plan: p };
+  return best;
+}
+
+/* ---------------------------------------------------------------- investments (1.14): stocks and assets, gain, income, ROI */
+const INV_KINDS = ["stock", "land", "farm", "property", "business", "fixed deposit or bond", "other"], FLOW_KINDS = ["income", "cost"];
+const isStock = i => String(i.kind || "").toLowerCase() === "stock";
+const _fx = i => num(i.fx) > 0 ? num(i.fx) : 1;
+function invRow(db, i, today) {
+  const sold = String(i.status || "").toLowerCase() === "sold", fx = _fx(i), shares = num(i.shares), buy = num(i.buy_price), price = num(i.price) || buy;
+  const cost = num(i.cost) || (isStock(i) ? shares * buy * fx : 0);
+  const value = sold ? num(i.sold_for) : isStock(i) ? shares * price * fx : (num(i.value) || cost);
+  const flows = db.invflows.filter(f => refIs(f.investment, i)), income = flows.filter(f => f.kind === "income").reduce((s, f) => s + num(f.amount), 0), costs = flows.filter(f => f.kind === "cost").reduce((s, f) => s + num(f.amount), 0);
+  const gain = value - cost, net = income - costs, total = gain + net, roi = cost ? total / cost : 0;
+  const days = i.bought ? Math.max(0, daysBetween(i.bought, (sold && i.sold_date) || today)) : 0;
+  const annual = cost && days >= 365 && 1 + roi > 0 ? Math.pow(1 + roi, 365 / days) - 1 : null;
+  const target = num(i.target_roi) / 100, perYear = days > 0 && cost ? roi * 365 / days : null;      /* simple yearly rate, to compare with the target even in the first year */
+  return { inv: i, sold, cost, value, gain, gainPct: cost ? gain / cost : 0, income, costs, net, total, roi, annual, days, target, perYear, onTarget: target && (annual ?? perYear) !== null ? (annual ?? perYear) >= target : null };
+}
+/* the price of a stock at the end of each month of a year, carried forward from the last known price; null before the first price */
+function monthEndPrices(db, i, year) {
+  const pts = db.quotes.filter(q => refIs(q.investment, i)).map(q => ({ d: String(q.date), p: num(q.price) })).concat(i.bought && num(i.buy_price) ? [{ d: String(i.bought), p: num(i.buy_price) }] : []).sort((a, b) => a.d.localeCompare(b.d));
+  const at = d => { let p = null; for (const x of pts) if (x.d <= d) p = x.p; return p; };
+  return { ends: Array.from({ length: 12 }, (_, m) => at(_iso(year, m + 1, daysIn(year, m + 1)))), prev: at(_iso(year - 1, 12, 31)) };
+}
+const monthChanges = s => s.ends.map((p, m) => { const q = m ? s.ends[m - 1] : s.prev; return p !== null && q ? (p - q) / q : null; });
+/* a pasted price list: "SYMBOL 1,250" or "Name, 1250" per line → matched investments and the lines nobody matched */
+function parsePriceList(text, stocks) {
+  const matched = [], unknown = [];
+  for (const raw of String(text).split(/\r?\n/)) {
+    const line = raw.trim(); if (!line) continue;
+    const m = /^(.*?)[\s,;:=\t]+(-?\d[\d,]*\.?\d*)\s*$/.exec(line), price = m ? parseFloat(m[2].replace(/,/g, "")) : NaN;
+    const label = m ? m[1].trim().toLowerCase() : "", hit = m && stocks.find(s => String(s.symbol || "").toLowerCase() === label) || m && stocks.find(s => String(s.title || "").toLowerCase() === label) || m && stocks.find(s => s.symbol && label.split(/\s+/).includes(String(s.symbol).toLowerCase()));
+    if (hit && price > 0) matched.push({ inv: hit, price }); else unknown.push(line);
+  }
+  return { matched, unknown };
+}
+/* the answer of an online quote service → { price, date } or { error } */
+function parseQuoteResponse(provider, j) {
+  if (!j || typeof j !== "object") return { error: "No answer from the quote service." };
+  if (provider === "alphavantage") {
+    const q = j["Global Quote"]; if (q && q["05. price"]) return { price: parseFloat(q["05. price"]), date: q["07. latest trading day"] || "" };
+    return { error: String(j.Note || j.Information || j["Error Message"] || "No price found for that symbol.") };
+  }
+  if (j.status === "error" || j.code >= 400) return { error: String(j.message || "The quote service refused the request.") };
+  const p = parseFloat(j.price); return p > 0 ? { price: p, date: "" } : { error: "No price found for that symbol." };
 }
 
 /* ---------------------------------------------------------------- loans – EXP LOAN, Loan Application rules */
@@ -321,4 +398,4 @@ function inWords(n) {
   return parts.join(" ").trim();
 }
 
-if (typeof module !== "undefined") module.exports = { WORK_STATUS, TASK_STATUS, refIs, taskDone, workDone, workParts, workProgress, dueState, inYear, undated, workOverdue, responsibilities, statementFigures, pctText, KINDS, MONTHS, num, monthKey, addMonths, monthRange, buildDb, allocateInterest, interestOf, fundBalance, savingsBalance, savingsIn, kindSum, fundRows, loanSchedule, loanState, loanYear, loanOutstanding, receiptSummary, cashAtHand, memberRow, kpis, yearActuals, quarterActuals, statement, dividendSplit, checks, inWords, lastDataMonth, dataYears };
+if (typeof module !== "undefined") module.exports = { WEEKDAYS, MEET_WHEN, nthWeekdayISO, meetingDates, ruleText, longDate, daysBetween, nextMeeting, INV_KINDS, FLOW_KINDS, isStock, invRow, monthEndPrices, monthChanges, parsePriceList, parseQuoteResponse, WORK_STATUS, TASK_STATUS, refIs, taskDone, workDone, workParts, workProgress, dueState, inYear, undated, workOverdue, responsibilities, statementFigures, pctText, KINDS, MONTHS, num, monthKey, addMonths, monthRange, buildDb, allocateInterest, interestOf, fundBalance, savingsBalance, savingsIn, kindSum, fundRows, loanSchedule, loanState, loanYear, loanOutstanding, receiptSummary, cashAtHand, memberRow, kpis, yearActuals, quarterActuals, statement, dividendSplit, checks, inWords, lastDataMonth, dataYears };

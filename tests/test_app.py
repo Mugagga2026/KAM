@@ -411,7 +411,7 @@ def main():
         check("KAM.html" in names and "Handover summary.txt" in names and any(n.startswith("KAM-data/members/") for n in names), f"handover zip holds app, summary and data ({len(names)} files)")
         check(z.read("KAM.html").decode()[:15] == "<!DOCTYPE html>", "the app in the zip is a whole HTML page")
         # an older data folder: the update button, and What's new after a new version
-        old = dict(files); old["kam-settings.md"] = old["kam-settings.md"].replace("structure_version: 4\n", "").replace("amount_display: numbers\n", "").replace("mail_account:\n", "")
+        old = dict(files); old["kam-settings.md"] = old["kam-settings.md"].replace("structure_version: 5\n", "").replace("amount_display: numbers\n", "").replace("mail_account:\n", "")
         pg = ctx.new_page(); pg.add_init_script(PICKER); pg.add_init_script("try { localStorage.setItem('kam-seen-version', '1.3'); } catch {}"); pg.goto(url)
         pg.evaluate(POPULATE, old); pg.evaluate("localStorage.setItem('kam-seen-version', '1.3')"); pg.reload(); pg.wait_for_selector("#tabs button")
         check(pg.locator("#testLine").count() == 1 and "new thing" in pg.inner_text("#testLine"), "after an update a line offers to test what's new")
@@ -420,7 +420,7 @@ def main():
         pg.click("#refreshBtn"); pg.wait_for_selector("text=Read the data folder again")
         check(pg.locator("#structBanner").count() == 1, "an older data folder is offered an update")
         pg.click("#structUpdate"); pg.wait_for_selector("#structBanner", state="detached", timeout=8000)
-        check(pg.evaluate("db.settings.structure_version") == "4" and pg.evaluate("'mail_account' in db.settings") and pg.evaluate("db.settings.amount_display") == "numbers" and pg.locator("#structBanner").count() == 0, "the update adds the settings, nothing else changes")
+        check(pg.evaluate("db.settings.structure_version") == "5" and pg.evaluate("'mail_account' in db.settings") and pg.evaluate("db.settings.amount_display") == "numbers" and pg.locator("#structBanner").count() == 0, "the update adds the settings, nothing else changes")
         b.close()
     srv.shutdown()
     print("ALL PASSED" if not failures else f"{len(failures)} FAILED")

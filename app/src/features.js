@@ -3,7 +3,7 @@
 
 /* ---------------------------------------------------------------- one-click data folder updates (as in Horizons: never changes existing notes,
    only adds what a new version needs – missing settings and folders) */
-const STRUCTURE_VERSION = 4;
+const STRUCTURE_VERSION = 5;
 const STRUCTURE = [
   { v: 2, what: "Amounts shown as plain numbers (Settings › How amounts are shown)", settings: { amount_display: "numbers" } },
   { v: 2, what: "A History folder that logs every change", folder: "history" },
@@ -11,6 +11,8 @@ const STRUCTURE = [
   { v: 2, what: "A folder for closed months", folder: "closed months" },
   { v: 3, what: "A setting for the Gmail account that sends the personal statements (Settings › Gmail account for statements)", settings: { mail_account: "" } },
   { v: 4, what: "A folder for the milestones of plans and projects", folder: "milestones" },
+  { v: 5, what: "Folders for the meeting calendar and for investments (stocks, assets, income and costs, prices), and settings for online share prices", folder: "meetings/calendar", settings: { quote_provider: "", quote_key: "" } },
+  { v: 5, what: "A folder for investments", folder: "investments" },
 ];
 const structureVersion = () => num(db && db.settings.structure_version) || 1;
 function structureBanner() {
@@ -455,8 +457,17 @@ const HELP = {
     { q: "Break a project into steps", a: "On the project, + Milestone (a date to reach) and + Action item (a job with an owner and due date). Mark done when finished; the project's progress follows.", show: "[data-addto='task']" },
     { q: "See who is responsible for what", a: "The list under the timeline groups every open milestone and action item by the person responsible. Overdue ones also appear in Follow up on Home.", show: "#responsibilities" },
     { q: "Change a status quickly", a: "Use the status list on the project's card.", show: "[data-wstatus]" } ] },
-  meetings: { title: "Meetings", about: "The standing agenda, the committee and the meeting notes.", items: [
+  meetings: { title: "Meetings", about: "The meeting calendar, the standing agenda, the committee and the meeting notes.", items: [
+    { q: "Set the year's meeting days", a: "At the start of the year choose the rule (e.g. third Friday or last Friday), the time and place. KAM works out the 12 dates.", show: "#meetCal" },
+    { q: "Move or cancel one meeting", a: "In the calendar table pick another date for the month, or press Cancel. Reset puts it back.", show: "[data-mcmove]" },
+    { q: "Remind the members", a: "The next meeting is also in the monthly update and in each personal statement. Email the members or WhatsApp, then Mark reminder as sent.", show: "#meetRemind" },
     { q: "Prepare a meeting", a: "+ Meeting creates the note with the standing agenda.", show: "[data-newmeeting]" } ] },
+  investments: { title: "Investments", about: "Shares and other assets the SACCO has invested in – with gain or loss, income, costs and ROI.", items: [
+    { q: "Add a stock", a: "+ Stock: the symbol, number of shares, buy price and date. For a share priced in dollars, put the exchange rate to UGX.", show: "[data-newinv='stock']" },
+    { q: "Update share prices", a: "Update prices online fetches international shares (needs a free key under Settings). For Uganda shares use Paste prices, or + Price on the stock.", show: "#fetchPrices" },
+    { q: "Add land, a farm or another asset", a: "+ Asset: cost, value now and the date it was valued. Record rent, harvest income or costs with + Income or cost.", show: "[data-newinv='land']" },
+    { q: "See the return", a: "The ROI table compares each investment's gain plus net income with its cost, per year, against the target you set. Press Reviewed today after each review.", show: "#invRoi" },
+    { q: "The standard steps", a: "How we manage an investment: before buying, monthly, quarterly, yearly and when selling.", show: "#invSop" } ] },
   plans: { title: "Plans", about: "The year's plans – investment, technology, treasury, welfare and more – with an owner, a goal, milestones, action items and a year timeline. Independent of Projects.", items: [
     { q: "Add a plan for the year", a: "+ Plan: title, year, owner, goal and dates. Pick the year in the top bar to see another year's plans.", show: "[data-new='plan']" },
     { q: "Follow a plan through", a: "On the plan, + Milestone and + Action item. Each has a person responsible and a due date; Mark done when finished. Progress is worked out from them.", show: "[data-addto='milestone']" },

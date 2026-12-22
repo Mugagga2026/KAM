@@ -45,6 +45,18 @@ function followUps() {
     if (/^active$/i.test(p.status || "") && !tasks.length && !milestones.length) add(g, `${kind} "${p.title}" is active but has no milestones or action items yet.`, `go:${tab}`, "info");
   }
   for (const t of db.tasks.filter(t => !db.projects.some(p => refIs(t.project, p)) && !db.plans.some(p => refIs(t.plan, p)))) if (dueState(t.end, taskDone(t), today) === "overdue") add("Projects", `Action item "${t.title}" was due ${t.end} – responsible: ${who(t.owner)}.`, `edit:${t.note.path}`, "bad");
+  /* the meeting calendar and investments (1.14) */
+  const nm = nextMeeting(db, today);
+  if (nm) { const dd = daysBetween(today, nm.date); if (dd <= 14) add("Meetings", `Next meeting: ${longDate(nm.date)}${nm.time ? " at " + nm.time : ""} – ${dd === 0 ? "today" : `in ${dd} day${dd === 1 ? "" : "s"}`}. Send the members the reminder.`, "go:meetings", dd <= 7 ? "warn" : "info"); }
+  if (!db.meetingplans.some(p => Number(p.year) === now.getFullYear())) add("Meetings", `No meeting calendar for ${now.getFullYear()} yet – set the meeting days decided at the start of the year.`, "go:meetings", now.getMonth() < 2 ? "warn" : "info");
+  for (const i of db.investments.filter(i => !/sold/i.test(i.status || ""))) {
+    const r = invRow(db, i, today), name = i.title || i.note.name;
+    if (isStock(i) && i.price_date && daysBetween(String(i.price_date), today) > 30) add("Investments", `The price of ${name} was last updated on ${i.price_date} – update it.`, "go:investments", "info");
+    if (!isStock(i) && daysBetween(String(i.valued || i.bought || today), today) > 365) add("Investments", `${name} has not been valued for over a year – revalue it.`, `edit:${i.note.path}`, "info");
+    if (daysBetween(String(i.reviewed || i.bought || today), today) > 90) add("Investments", `${name} has not been reviewed for over 3 months – check its ROI and press Reviewed today.`, "go:investments", "info");
+    if (r.onTarget === false) add("Investments", `${name} is below its target return (${fmtPct(r.annual ?? r.perYear)} a year against ${fmtPct(r.target, 0)}).`, "go:investments", "warn");
+    if (!i.owner) add("Investments", `${name} has nobody responsible – give it an owner.`, `edit:${i.note.path}`, "info");
+  }
   if (now.getMonth() === 11) add("Admin", `It's December: do the year-end (Year-end) and download the handover zip (Settings) for the next admin.`, "go:yearend", "info");
   return out;
 }
@@ -91,7 +103,7 @@ const SHEETS = [
   { sheet: "Loan Application", tab: "loans", how: "+ New loan is the application; its approval, payout and repayment plan follow on the loan." },
   { sheet: "EXP LOAN", tab: "loans", how: "Borrowing, repayment and what is outstanding per member – calculated from the loans and their repayments." },
   { sheet: "Expenses", tab: "expenses", how: "Funding sources and expenses, each linked to a project. Welfare payouts are expenses too." },
-  { sheet: "Monthly Meeting", tab: "meetings", how: "The standing agenda and the committee; each meeting is a note with its minutes." },
+  { sheet: "Monthly Meeting", tab: "meetings", how: "The standing agenda and the committee, the year's meeting calendar (e.g. third Friday), and each meeting as a note with its minutes." },
   { sheet: "Project Tracker", tab: "projects", how: "Projects for the year with an owner, status, milestones, action items and a year timeline; progress comes from the tasks." },
   { sheet: "Investment Plan, Tech Plan, Sacco Secretary, Treasury Plan, Database Plan, Welfare Plan", tab: "plans", how: "Each plan has a year, an owner, a goal, milestones and action items, and its own timeline; the notes stay as free text." },
   { sheet: "Dividend Cal for EOY 2021 and Requests & Share - Dec2021 (hidden)", tab: "yearend", how: "The dividend calculation and the share-out list." },
@@ -130,6 +142,8 @@ const TOUR = [
   { ch: "Loans and the fund", tab: "loans", sel: "[data-new='loan']", xl: "Loan Application and EXP LOAN", title: "Loans", text: "A loan request, its approval and payout; repayments are payments linked to the loan. Open a loan for its repayment plan and the printable application form." },
   { ch: "Plans and projects", tab: "plans", sel: "#planGantt", xl: "Investment Plan, Tech Plan, Treasury Plan and the other plan sheets", title: "Plans for the year", text: "Each plan has a year, an owner, a goal, milestones and action items. The timeline shows the year at a glance. Change the year in the top bar." },
   { ch: "Plans and projects", tab: "projects", sel: "#responsibilities", xl: "Project Tracker", title: "Who is responsible for what", text: "Projects work the same way and are managed separately from plans (link a project to a plan if you like). This list shows every open milestone and action item by the person responsible, so follow-up is easy." },
+  { ch: "Plans and projects", tab: "meetings", sel: "#meetCal", xl: "Monthly Meeting – the dates were agreed at the start of the year and kept by hand", title: "Meeting calendar", text: "Set the year's meeting rule once (for example the third Friday). KAM works out the 12 dates, lets you move or cancel a month, and puts the next meeting in the monthly update, the statements and Follow up." },
+  { ch: "Plans and projects", tab: "investments", sel: "#invRoi", xl: "New – the workbook had no investment tracking", title: "Investments", text: "Stocks and assets such as land and farms, with gain or loss, income, costs and ROI. Prices can be updated online or pasted; the steps for managing an investment are at the bottom of the page." },
   { ch: "Reporting and year-end", tab: "home", sel: "#presentBtn", xl: "Showing Group Dashboard at the meeting", title: "▶ Present", text: "At the monthly meeting, play the financial position as slides – arrow keys to move, Esc to stop." },
   { ch: "Reporting and year-end", tab: "updates", sel: "#copyMail", xl: "Copying STT figures into emails and WhatsApp", title: "The monthly update", text: "Copy the update, open the email with every member in BCC, paste – and post the short version in the WhatsApp group. Save as PDF makes a document to attach. Below it, each member gets their own statement by email or WhatsApp." },
   { ch: "Reporting and year-end", tab: "yearend", sel: "#divYear", xl: "The hidden sheets Dividend Cal, Requests & Share and Sheet3 (cash count)", title: "Year-end", text: "The dividend calculation and share-out list, and the cash count." },

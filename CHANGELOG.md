@@ -1,5 +1,23 @@
 # What's new
 
+### KAM 1.14 – meeting calendar and investments · 2026-12-22
+
+- **Meetings › Meeting calendar**: at the start of the year set the rule once – for example the **third Friday** or the **last Friday** of every month, with the time and place. KAM works out the 12 meeting days and shows the year as a calendar. Move one month's meeting to another day, or cancel it; **+ Meeting** creates that day's meeting note with the agenda.
+- The **next meeting** is now in the monthly update, in every personal statement (email and WhatsApp) and in Follow up, and there is a **meeting reminder** to email or WhatsApp to all members (Mark reminder as sent records it under Updates › Sent). Follow up also reminds you to set the calendar when a new year has none.
+- **Investments** is a new page in the Group menu, independent of the fund, Projects and Plans.
+  - **Stocks**: shares, buy price, latest price, gain or loss, the month-by-month ups and downs with a small trend line, and prices over time. Update prices **online** (international shares, with a free key set once under Settings), **paste** a price list (for Uganda shares), or type one with **+ Price**. Shares priced in dollars use an exchange rate to UGX.
+  - **Land, farms and other assets**: cost, value now and when it was valued, with **+ Income or cost** for rent, harvests, fees and upkeep.
+  - **Return on investment** for each one: gain plus net income against cost, as a yearly rate, compared with a target return you set, with the date it was last reviewed.
+  - **How we manage an investment**: the standard steps before buying, monthly, quarterly, yearly and when selling. Follow up reminds you of old prices, old valuations, reviews more than 3 months old and returns below target.
+- Online prices are fetched only when you press the button, from a free quote service you choose in Settings; they are not investment advice.
+- The data folder gets folders for the calendar and for investments (Settings › Update the data folder).
+
+**Try:**
+- [ ] On Meetings find the Meeting calendar for the year – the rule, the 12 dates and the year calendar <!-- show: #meetCal; tab: meetings -->
+- [ ] On Meetings find the reminder for the next meeting – only press Email or WhatsApp when you want to send it <!-- show: #meetRemind; tab: meetings -->
+- [ ] Open Investments and look at the Return on investment table <!-- show: #invRoi; tab: investments -->
+- [ ] On Investments open How we manage an investment – the standard steps <!-- show: #invSop; tab: investments -->
+
 ### KAM 1.13 – Plans and Projects for the year · 2026-12-18
 
 - **Plans** and **Projects** now work on the year: they show the year picked in the top bar, and each has a **year timeline** (a bar per plan or project, its action items underneath, milestones as ◆, today as a red line).

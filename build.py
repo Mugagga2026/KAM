@@ -17,9 +17,9 @@ import urllib.parse
 
 ROOT = os.path.dirname(os.path.abspath(__file__))
 SRC = os.path.join(ROOT, "app", "src")
-VERSION = "1.13"
+VERSION = "1.14"
 VERSION_DATE = "2026-12-18"
-PARTS = ["store.js", "calc.js", "charts.js", "views.js", "extras.js", "plans.js", "uap.js", "features.js", "main.js"]
+PARTS = ["store.js", "calc.js", "charts.js", "views.js", "extras.js", "plans.js", "calendar.js", "invest.js", "uap.js", "features.js", "main.js"]
 
 
 def read(*p):

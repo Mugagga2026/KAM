@@ -165,5 +165,41 @@ for (const v of ["line one\nline two", 'a "quote"', "C:\\temp\\", "back\\nslash-
   check(rp.every(x => x.type === "Plan" || /Plan A/.test(x.parent)) && !rp.some(x => x.title === "T3") && rj.some(x => x.title === "T3") && !rj.some(x => x.type === "Plan"), "the Plans list holds plan items, the Projects list holds project items and loose items");
 }
 
+
+/* ---- meeting calendar and investments (1.14) */
+{
+  check(C.nthWeekdayISO(2027, 1, 5, 3) === "2027-01-15" && C.nthWeekdayISO(2027, 1, 5, "last") === "2027-01-29" && C.nthWeekdayISO(2027, 2, 5, 3) === "2027-02-19" && C.nthWeekdayISO(2028, 2, 5, "last") === "2028-02-25", "third and last Friday of a month are found (Jan, Feb 2027; Feb 2028)");
+  const plan = { year: 2027, when: "third", weekday: "Friday", time: "14:00", place: "Kamuli", moved: ["2027-03=2027-03-26"], skipped: ["2027-08"] }, d = C.meetingDates(plan);
+  check(d.length === 12 && d[0].date === "2027-01-15" && d[11].date === "2027-12-17", "a year's calendar has 12 dates from the rule");
+  check(d[2].date === "2027-03-26" && d[2].moved && d[2].base === "2027-03-19" && d[7].skipped && d[0].time === "14:00", "a month can be moved or cancelled; time and place carry over");
+  check(C.meetingDates({ year: 2027, when: "fixed day", day: 31 })[1].date === "2027-02-28", "a fixed day beyond the month's end falls on its last day");
+  check(C.ruleText(plan) === "the third Friday of every month" && C.longDate("2027-01-15") === "Fri 15 Jan 2027", "the rule and a date read in plain words");
+  const db0 = C.buildDb([{ type: "meetingplan", name: "p26", props: { year: 2026, when: "last", weekday: "Friday" } }, { type: "meetingplan", name: "p27", props: plan }], {});
+  check(C.nextMeeting(db0, "2026-12-22").date === "2026-12-25" && C.nextMeeting(db0, "2026-12-26").date === "2027-01-15" && C.nextMeeting(db0, "2027-07-20").date === "2027-09-17", "the next meeting runs across years and skips a cancelled month");
+  /* stocks and assets */
+  const nn = (type, name, props) => ({ type, name, props });
+  const notes = [nn("investment", "ABC", { title: "ABC Bank", kind: "stock", symbol: "ABC", shares: 100, buy_price: 1000, price: 1200, bought: "2026-01-01", target_roi: 10 }),
+    nn("investment", "US", { title: "US Tech", kind: "stock", symbol: "UST", shares: 10, buy_price: 50, price: 60, fx: 3700, bought: "2025-06-01" }),
+    nn("investment", "Plot", { title: "Plot 7", kind: "land", cost: 5000000, value: 6000000, bought: "2024-12-22" }),
+    nn("investment", "Maize", { title: "Maize farm", kind: "farm", cost: 2000000, value: 2000000, bought: "2026-01-01", status: "sold", sold_for: 2500000, sold_date: "2026-12-01" }),
+    nn("invflow", "f1", { date: "2026-06-01", title: "Dividend", investment: "[[ABC]]", kind: "income", amount: 5000 }), nn("invflow", "f2", { date: "2026-06-02", title: "Fee", investment: "[[ABC]]", kind: "cost", amount: 1000 }),
+    nn("invflow", "f3", { date: "2026-03-01", title: "Rent", investment: "[[Plot]]", kind: "income", amount: 300000 }),
+    nn("quote", "q1", { date: "2026-02-10", investment: "[[ABC]]", price: 900 }), nn("quote", "q2", { date: "2026-03-15", investment: "[[ABC]]", price: 1100 }), nn("quote", "q3", { date: "2026-03-30", investment: "[[ABC]]", price: 1050 })];
+  const db = C.buildDb(notes, {}), row = n => C.invRow(db, db.investments.find(i => i.note.name === n), "2026-12-22");
+  const a = row("ABC"), u = row("US"), p = row("Plot"), f = row("Maize");
+  check(a.cost === 100000 && a.value === 120000 && a.gain === 20000 && a.income === 5000 && a.costs === 1000 && a.total === 24000 && Math.abs(a.roi - 0.24) < 1e-9, "stock: cost 100,000, value 120,000, gain 20,000 plus net income 4,000 → ROI 24%");
+  check(u.cost === 1850000 && u.value === 2220000 && u.gain === 370000, "an international stock is valued in shillings through its exchange rate (10 × 50 × 3,700; now 10 × 60 × 3,700)");
+  check(p.cost === 5000000 && p.value === 6000000 && p.income === 300000 && Math.abs(p.roi - 0.26) < 1e-9 && p.annual !== null && p.annual > 0.1, "land: ROI counts the rise in value and the rent; an annual rate is shown after a year");
+  check(f.sold && f.value === 2500000 && f.gain === 500000, "a sold asset uses what it sold for");
+  check(a.perYear !== null && a.onTarget === true, "the yearly rate is compared with the target ROI");
+  const s = C.monthEndPrices(db, db.investments.find(i => i.note.name === "ABC"), 2026), ch = C.monthChanges(s);
+  check(s.ends[0] === 1000 && s.ends[1] === 900 && s.ends[2] === 1050 && s.ends[11] === 1050 && s.prev === null, "month-end prices carry the last known price forward (Jan = buy price, Feb 900, Mar 1,050)");
+  check(Math.abs(ch[1] + 0.1) < 1e-9 && Math.abs(ch[2] - (1050 - 900) / 900) < 1e-9 && ch[3] === 0 && ch[0] === null, "monthly ups and downs: Feb −10%, Mar +16.7%, then flat");
+  const pl = C.parsePriceList("ABC 1,250\nUS Tech\t61.5\nUST, 62\nNothing here\nZZZ 12", db.investments.filter(C.isStock));
+  check(pl.matched.length === 3 && pl.matched[0].price === 1250 && pl.matched[1].price === 61.5 && pl.matched[2].inv.symbol === "UST" && pl.unknown.length === 2, "a pasted price list matches by symbol or name and reports the lines it could not match");
+  check(C.parseQuoteResponse("twelvedata", { price: "171.25" }).price === 171.25 && /key/i.test(C.parseQuoteResponse("twelvedata", { code: 401, message: "Wrong API key", status: "error" }).error), "Twelve Data answers are read, and errors passed on in words");
+  check(C.parseQuoteResponse("alphavantage", { "Global Quote": { "05. price": "99.10", "07. latest trading day": "2026-12-18" } }).date === "2026-12-18" && C.parseQuoteResponse("alphavantage", { Note: "limit reached" }).error === "limit reached", "Alpha Vantage answers are read, and the daily limit message is passed on");
+}
+
 console.log(fails ? `${fails} FAILED` : "ALL PASSED");
 process.exit(fails ? 1 : 0);
